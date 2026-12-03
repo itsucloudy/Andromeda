@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="paper">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Andromeda — Community Media Content Advisory</title>
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-28 12 12)"/>
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+        <span class="brand-name">Andromeda</span>
+        <span class="brand-tag" data-i18n="brandTag">Advisory Index</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Media groups">
+        <button type="button" class="nav-tab is-active" data-group="all" data-i18n="tabAll">All Media</button>
+        <button type="button" class="nav-tab" data-group="visual" data-i18n="tabVisual">Visual</button>
+        <button type="button" class="nav-tab" data-group="interactive" data-i18n="tabInteractive">Interactive</button>
+        <button type="button" class="nav-tab" data-group="written" data-i18n="tabWritten">Written</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-open-account" class="btn"></button>
+        <button type="button" id="btn-open-new-title" class="btn btn-primary" data-i18n="btnSubmitTitle">+ Submit Title</button>
+        <button type="button" id="btn-reset-data" class="btn btn-ghost btn-sm" data-i18n="btnReset">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <h1 class="hero-headline" data-i18n="heroHeadline">Know what is inside before you watch, play, or read.</h1>
+          <p class="hero-lead" data-i18n="heroLead">Community-verified severity tiers, scene counts, and religious or cultural advisories—backed by transparent contributor honesty rates.</p>
+        </div>
+        <div class="hero-metrics" aria-label="Catalog statistics">
+          <div class="metric-cell">
+            <span class="metric-value" id="stat-titles">0</span>
+            <span class="metric-label" data-i18n="statTitles">Indexed Titles</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value" id="stat-reports">0</span>
+            <span class="metric-label" data-i18n="statReports">Reports</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value" id="stat-honesty">—</span>
+            <span class="metric-label" data-i18n="statHonesty">Avg. Honesty</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="search-shell">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="filter-search" data-i18n-placeholder="searchPlaceholder" placeholder="Search title, format, summary, or sensitivity tag...">
+      </div>
+
+      <div class="quick-bar">
+        <div class="quick-pills" id="quick-pills">
+          <button type="button" class="quick-pill" data-quick="all-ages" data-i18n="pillAllAges">All Ages</button>
+          <button type="button" class="quick-pill" data-quick="no-nudity" data-i18n="pillNoNudity">No Nudity</button>
+          <button type="button" class="quick-pill" data-quick="exclude-islamic" data-i18n="pillExcludeIslamic">Exclude Islamic Flags</button>
+          <button type="button" class="quick-pill" data-quick="exclude-christian" data-i18n="pillExcludeChristian">Exclude Christian Flags</button>
+        </div>
+        <div class="field-actions">
+          <button type="button" id="btn-apply-defaults" class="btn btn-sm" data-i18n="btnDefaults">My Defaults</button>
+          <button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" data-i18n="btnClear">Clear All</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="filter-strip" aria-label="Detailed filters">
+      <div class="filter-grid">
+        <label class="field">
+          <span data-i18n="filterFormat">Format</span>
+          <select id="filter-type">
+            <option value="all">All Formats</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span data-i18n="filterMaxAge">Max Age</span>
+          <select id="filter-age">
+            <option value="all" data-i18n="anyAge">Any Age</option>
+            <option value="All Ages">All Ages</option>
+            <option value="13+">13+</option>
+            <option value="16+">16+</option>
+            <option value="18+">18+</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span data-i18n="filterCategory">Category Limit</span>
+          <select id="filter-category">
+            <option value="none" data-i18n="noLimit">No Category Limit</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span data-i18n="filterMaxSeverity">Max Severity</span>
+          <select id="filter-max-severity" disabled>
+            <option value="none" data-i18n="sevNone">None</option>
+            <option value="low" data-i18n="sevLow">Low</option>
+            <option value="moderate" data-i18n="sevModerate">Moderate</option>
+            <option value="high" data-i18n="sevHigh">High</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span data-i18n="filterExcludeTag">Exclude Tag / Preset</span>
+          <select id="filter-exclude-tag">
+            <option value="none">No Tag Exclusion</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <div class="toolbar-meta">
+      <span id="results-count">0</span>
+      <div class="toolbar-right">
+        <span class="legend">
+          <span data-i18n="legendSeverity">Severity:</span>
+          <span class="badge sev-none" data-i18n="sevNone">None</span>
+          <span class="badge sev-low" data-i18n="sevLow">Low</span>
+          <span class="badge sev-moderate" data-i18n="sevModShort">Mod</span>
+          <span class="badge sev-high" data-i18n="sevHigh">High</span>
+        </span>
+        <div class="view-toggle" role="group" aria-label="View mode">
+          <button type="button" class="view-btn is-active" data-view="cards" data-i18n="viewCards">Cards</button>
+          <button type="button" class="view-btn" data-view="list" data-i18n="viewList">List</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="cards-container" class="cards-grid" aria-label="Media cards"></section>
+
+    <section id="table-container" class="table-wrap" aria-label="Media list" hidden>
+      <table class="catalog-table">
+        <thead>
+          <tr>
+            <th data-i18n="colTitle">Title</th>
+            <th data-i18n="colFormat">Format</th>
+            <th data-i18n="colAge">Age</th>
+            <th data-i18n="cat_nudity_sexual">Nudity / Sex</th>
+            <th data-i18n="cat_lgbtq_themes">LGBTQ+</th>
+            <th data-i18n="cat_political_ideological">Political</th>
+            <th data-i18n="cat_violence">Violence</th>
+            <th data-i18n="cat_profanity">Profanity</th>
+            <th data-i18n="colTags">Sensitivity Tags</th>
+            <th data-i18n="colReports">Reports</th>
+          </tr>
+        </thead>
+        <tbody id="catalog-body"></tbody>
+      </table>
+      <p id="empty-state" class="empty-state" data-i18n="emptyState" hidden>No titles match the current filters.</p>
+    </section>
+  </main>
+
+  <!-- Detail Dialog -->
+  <dialog id="detail-dialog" class="dialog" aria-labelledby="detail-title">
+    <div class="dialog-header">
+      <div>
+        <h2 id="detail-title"></h2>
+        <p id="detail-meta" class="muted"></p>
+      </div>
+      <div class="dialog-header-actions">
+        <button type="button" id="btn-rate-existing" class="btn btn-primary" data-i18n="btnAddRating">+ Add Rating</button>
+        <button type="button" class="btn" data-close-dialog data-i18n="btnClose">Close</button>
+      </div>
+    </div>
+    <div id="detail-body" class="dialog-body"></div>
+  </dialog>
+
+  <!-- Submission Dialog -->
+  <dialog id="submit-dialog" class="dialog" aria-labelledby="submit-dialog-title">
+    <div class="dialog-header">
+      <h2 id="submit-dialog-title">Submit New Title</h2>
+      <button type="button" class="btn" data-close-dialog data-i18n="btnClose">Close</button>
+    </div>
+    <form id="submission-form" class="dialog-body">
+      <input type="hidden" id="form-target-id" value="">
+
+      <fieldset id="title-fields" class="form-section">
+        <legend data-i18n="legendTitleDetails">Title Details</legend>
+        <div class="form-grid">
+          <label class="field">
+            <span data-i18n="fieldTitle">Title *</span>
+            <input type="text" id="input-title" required>
+          </label>
+          <label class="field">
+            <span data-i18n="fieldYear">Release Year *</span>
+            <input type="number" id="input-year" min="1880" max="2035" required>
+          </label>
+          <label class="field">
+            <span data-i18n="fieldMediaFormat">Media Format *</span>
+            <select id="input-media-type" required></select>
+          </label>
+          <label class="field">
+            <span data-i18n="fieldAgeRating">Age Rating *</span>
+            <select id="input-age-rating" required>
+              <option value="All Ages">All Ages</option>
+              <option value="13+">13+</option>
+              <option value="16+">16+</option>
+              <option value="18+">18+</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span data-i18n="fieldSummaryEn">Description (English)</span>
+            <textarea id="input-summary-en" rows="2" placeholder="Neutral description in English..."></textarea>
+          </label>
+          <label class="field">
+            <span data-i18n="fieldSummaryAr">Description (Arabic / العربية)</span>
+            <textarea id="input-summary-ar" rows="2" dir="rtl" placeholder="وصف مختصر ومحايد بالعربية..."></textarea>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span data-i18n="fieldExtraLang">Extra Language Code (optional)</span>
+            <input type="text" id="input-summary-extra-lang" maxlength="8" placeholder="e.g. fr, es, ja, tr">
+          </label>
+          <label class="field">
+            <span data-i18n="fieldExtraSummary">Extra Language Description</span>
+            <input type="text" id="input-summary-extra-text" placeholder="Optional description in another language...">
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend data-i18n="legendAdvisory">Content Advisory (Use Severity, Scene Count, or Both)</legend>
+        <label class="field field-inline">
+          <span data-i18n="fieldContributor">Contributor Handle</span>
+          <input type="text" id="input-contributor" placeholder="Anonymous">
+        </label>
+        <div id="category-inputs" class="category-grid"></div>
+      </fieldset>
+
+      <fieldset class="form-section">
+        <legend data-i18n="legendTags">Religious &amp; Cultural Sensitivity Tags</legend>
+        <div id="tag-checkboxes" class="tag-grid"></div>
+        <label class="field">
+          <span data-i18n="fieldCustomTags">Custom Tags (comma-separated)</span>
+          <input type="text" id="input-custom-tags" placeholder="e.g. flashing-lights, gambling">
+        </label>
+      </fieldset>
+
+      <div class="form-footer">
+        <button type="button" class="btn" data-close-dialog data-i18n="btnCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" data-i18n="btnSaveSubmission">Save Submission</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Account & Settings Dialog -->
+  <dialog id="account-dialog" class="dialog" aria-labelledby="account-dialog-title">
+    <div class="dialog-header">
+      <h2 id="account-dialog-title" data-i18n="accountSettingsTitle">Account &amp; Preferences</h2>
+      <button type="button" class="btn" data-close-dialog data-i18n="btnClose">Close</button>
+    </div>
+    <div class="dialog-body">
+      <fieldset class="form-section">
+        <legend data-i18n="legendActiveAccount">Active Account</legend>
+        <div class="account-switch-row">
+          <label class="field">
+            <span data-i18n="fieldSelectAccount">Switch Account</span>
+            <select id="account-switcher"></select>
+          </label>
+          <div id="account-honesty-summary" class="honesty-summary"></div>
+        </div>
+        <div class="account-actions-row">
+          <button type="button" id="btn-delete-account" class="btn btn-sm btn-danger" data-i18n="btnDeleteAccount">Delete Account</button>
+        </div>
+      </fieldset>
+
+      <form id="settings-form" class="form-section">
+        <fieldset class="fieldset-plain">
+          <legend data-i18n="legendPreferences">Language, Theme &amp; Default Specifications</legend>
+          <div class="form-grid">
+            <label class="field">
+              <span data-i18n="fieldLanguage">Language</span>
+              <select id="setting-language">
+                <option value="en">English</option>
+                <option value="ar">العربية (Arabic)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="fieldTheme">Theme</span>
+              <select id="setting-theme">
+                <option value="paper">Archival Paper</option>
+                <option value="sepia">Warm Sepia</option>
+                <option value="high-contrast">High Contrast</option>
+                <option value="ink">Editorial Ink (Dark)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span data-i18n="fieldDefaultGroup">Default Media Group</span>
+              <select id="setting-default-group">
+                <option value="all">All Media</option>
+                <option value="visual">Visual</option>
+                <option value="interactive">Interactive</option>
+                <option value="written">Written</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="fieldDefaultAge">Default Max Age</span>
+              <select id="setting-default-age">
+                <option value="all">Any Age</option>
+                <option value="All Ages">All Ages</option>
+                <option value="13+">13+</option>
+                <option value="16+">16+</option>
+                <option value="18+">18+</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="fieldDefaultCategory">Default Category Limit</span>
+              <select id="setting-default-category">
+                <option value="none">No Category Limit</option>
+              </select>
+            </label>
+            <label class="field">
+              <span data-i18n="fieldDefaultSeverity">Default Max Severity</span>
+              <select id="setting-default-severity">
+                <option value="none">None</option>
+                <option value="low">Low</option>
+                <option value="moderate">Moderate</option>
+                <option value="high">High</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span data-i18n="fieldDefaultExclude">Default Exclude Tag / Preset</span>
+            <select id="setting-default-exclude"></select>
+          </label>
+
+          <div class="form-footer">
+            <button type="submit" class="btn btn-primary" data-i18n="btnSaveSettings">Save &amp; Apply Settings</button>
+          </div>
+        </fieldset>
+      </form>
+
+      <form id="create-account-form" class="form-section">
+        <fieldset class="fieldset-plain">
+          <legend data-i18n="legendCreateAccount">Create New Account</legend>
+          <div class="form-grid">
+            <label class="field">
+              <span data-i18n="fieldHandle">Handle *</span>
+              <input type="text" id="new-account-handle" required pattern="[a-zA-Z0-9_-]{3,24}" placeholder="e.g. layla_09">
+            </label>
+            <label class="field">
+              <span data-i18n="fieldDisplayName">Display Name *</span>
+              <input type="text" id="new-account-name" required placeholder="e.g. Layla H.">
+            </label>
+          </div>
+          <div class="form-footer">
+            <button type="submit" class="btn" data-i18n="btnCreateAccount">Create &amp; Switch</button>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
