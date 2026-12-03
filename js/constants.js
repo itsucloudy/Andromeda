@@ -1,4 +1,4 @@
-export const STORAGE_KEY = 'andromeda_catalog_v3';
+export const STORAGE_KEY = 'andromeda_catalog_v5';
 
 export const MEDIA_TYPES = [
   { value: 'film', label: 'Film', group: 'visual' },

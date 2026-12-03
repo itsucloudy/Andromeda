@@ -3,17 +3,15 @@ import {
   addMediaItem,
   addSubmission,
   castHonestyVote,
-  createAccount,
   deleteAccount,
   getActiveAccount,
   loadCatalog,
-  resetCatalog,
-  setActiveAccount,
+  signOut,
   updateAccountSettings
 } from './storage.js';
 import { aggregateMedia } from './aggregator.js';
 import { filterCatalog } from './filters.js';
-import { setLanguage, t } from './i18n.js';
+import { getLanguage, setLanguage, t } from './i18n.js';
 import {
   openSubmitDialog,
   populateStaticControls,
@@ -22,6 +20,7 @@ import {
   renderCatalog,
   renderDetailDialog,
   renderHeroMetrics,
+  renderLangToggle,
   showToast,
   updateExcludeTagOptions,
   updateTypeFilterOptions
@@ -30,8 +29,6 @@ import {
 let catalog = { schemaVersion: 3, activeAccount: null, accounts: [], media: [] };
 let enrichedItems = [];
 let viewMode = 'cards';
-let resetArmed = false;
-let resetTimer = null;
 let deleteArmed = false;
 let deleteTimer = null;
 const summaryLangPrefs = {};
@@ -91,12 +88,23 @@ function syncFilterControls() {
   syncQuickPills();
 }
 
+function getGuestLang() {
+  try { return localStorage.getItem('andromeda_guest_lang') || 'en'; } catch { return 'en'; }
+}
+
+function setGuestLang(lang) {
+  try { localStorage.setItem('andromeda_guest_lang', lang); } catch { /* ignore */ }
+}
+
 function applyAccountEnvironment(applyDefaults = true) {
   const account = getActiveAccount(catalog);
   const settings = account?.settings || DEFAULT_SETTINGS;
+  const lang = account ? (settings.language || 'en') : getGuestLang();
 
   document.documentElement.dataset.theme = settings.theme || 'paper';
-  setLanguage(settings.language || 'en');
+  setLanguage(lang);
+  populateStaticControls();
+  renderLangToggle();
   renderAccountButton(account);
 
   if (applyDefaults) {
@@ -175,6 +183,20 @@ function readSummaryMapFromForm() {
 }
 
 function bindEvents() {
+  document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+    const nextLang = getLanguage() === 'ar' ? 'en' : 'ar';
+    for (const k of Object.keys(summaryLangPrefs)) delete summaryLangPrefs[k];
+    const active = getActiveAccount(catalog);
+    if (active) {
+      const nextSettings = { ...(active.settings || DEFAULT_SETTINGS), language: nextLang };
+      catalog = updateAccountSettings(catalog, active.handle, nextSettings);
+    } else {
+      setGuestLang(nextLang);
+    }
+    applyAccountEnvironment(false);
+    refreshView();
+  });
+
   document.querySelector('.nav-tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('.nav-tab');
     if (!tab) return;
@@ -311,12 +333,13 @@ function bindEvents() {
     renderAccountDialog(catalog.accounts, getActiveAccount(catalog));
   });
 
-  document.getElementById('account-switcher').addEventListener('change', (e) => {
+  document.getElementById('btn-sign-out').addEventListener('click', () => {
     disarmDelete();
-    catalog = setActiveAccount(catalog, e.target.value || null);
+    catalog = signOut(catalog);
     applyAccountEnvironment(true);
     refreshView();
-    renderAccountDialog(catalog.accounts, getActiveAccount(catalog));
+    document.getElementById('account-dialog').close();
+    showToast(t('toastSignedOut'));
   });
 
   document.getElementById('btn-delete-account').addEventListener('click', (e) => {
@@ -335,7 +358,7 @@ function bindEvents() {
     catalog = deleteAccount(catalog, active.handle);
     applyAccountEnvironment(true);
     refreshView();
-    renderAccountDialog(catalog.accounts, getActiveAccount(catalog));
+    document.getElementById('account-dialog').close();
     showToast(t('toastAccountDeleted'));
   });
 
@@ -356,6 +379,7 @@ function bindEvents() {
       }
     };
 
+    for (const k of Object.keys(summaryLangPrefs)) delete summaryLangPrefs[k];
     catalog = updateAccountSettings(catalog, active.handle, settings);
     applyAccountEnvironment(true);
     refreshView();
@@ -363,45 +387,14 @@ function bindEvents() {
     showToast(t('toastSettings'));
   });
 
-  document.getElementById('create-account-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const handle = document.getElementById('new-account-handle').value;
-    const name = document.getElementById('new-account-name').value;
-    try {
-      disarmDelete();
-      catalog = createAccount(catalog, handle, name);
-      e.target.reset();
-      applyAccountEnvironment(true);
-      refreshView();
-      renderAccountDialog(catalog.accounts, getActiveAccount(catalog));
-      showToast(t('toastSaved'));
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-
-  document.getElementById('btn-reset-data').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    if (!resetArmed) {
-      resetArmed = true;
-      btn.textContent = t('btnConfirmReset');
-      btn.classList.add('btn-danger-confirm');
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => {
-        resetArmed = false;
-        btn.textContent = t('btnReset');
-        btn.classList.remove('btn-danger-confirm');
-      }, 3500);
-      return;
-    }
-    resetArmed = false;
-    clearTimeout(resetTimer);
-    btn.textContent = t('btnReset');
-    btn.classList.remove('btn-danger-confirm');
-    catalog = await resetCatalog();
-    applyAccountEnvironment(true);
-    refreshView();
-    showToast(t('toastReset'));
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(catalog, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'andromeda-catalog.json';
+    a.click();
+    URL.revokeObjectURL(url);
   });
 
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {

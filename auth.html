@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="paper">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Andromeda</title>
+  <meta name="description" content="Sign in or create an Andromeda account to submit media advisories, rate contributor honesty, and save personal filter defaults.">
+  <meta name="theme-color" content="#f6f4ef">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a017' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(-28 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d4a017' stroke='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="auth-body">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/>
+          <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-28 12 12)"/>
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+        <span class="brand-name" data-i18n="brandName">Andromeda</span>
+        <span class="brand-tag" data-i18n="brandTag">Advisory Index</span>
+      </a>
+      <div class="topbar-actions">
+        <button type="button" id="auth-lang-toggle" class="btn btn-sm">العربية</button>
+        <a href="index.html" class="btn btn-ghost btn-sm" data-i18n="authBackCatalog">Back to Index</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card" aria-labelledby="auth-heading">
+      <div class="auth-head">
+        <h1 id="auth-heading" class="auth-title" data-i18n="authWelcome">Access Andromeda</h1>
+        <p class="muted" data-i18n="authSubtitle">Sign in to save your filter defaults, verify reports, and build your honesty rating.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true" data-i18n="authTabLogin">Log In</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false" data-i18n="authTabSignup">Sign Up</button>
+      </div>
+
+      <p id="auth-error" class="auth-error" role="alert" hidden></p>
+
+      <!-- Log In Form -->
+      <form id="login-form" class="auth-form">
+        <label class="field">
+          <span data-i18n="fieldHandle">Handle *</span>
+          <input type="text" id="login-handle" autocomplete="username" required placeholder="Enter your handle">
+        </label>
+        <label class="field">
+          <span data-i18n="fieldPassword">Password *</span>
+          <input type="password" id="login-password" autocomplete="current-password" required placeholder="••••••••">
+        </label>
+        <button type="submit" class="btn btn-primary auth-submit" data-i18n="authBtnLogin">Log In</button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="signup-form" class="auth-form" hidden>
+        <label class="field">
+          <span data-i18n="fieldHandle">Handle *</span>
+          <input type="text" id="signup-handle" required pattern="[a-zA-Z0-9_-]{3,24}" autocomplete="username" placeholder="e.g. layla_09">
+        </label>
+        <label class="field">
+          <span data-i18n="fieldDisplayName">Display Name *</span>
+          <input type="text" id="signup-name" required autocomplete="name" placeholder="e.g. Layla H.">
+        </label>
+        <div class="form-grid">
+          <label class="field">
+            <span data-i18n="fieldPassword">Password *</span>
+            <input type="password" id="signup-password" required minlength="6" autocomplete="new-password" placeholder="Min. 6 characters">
+          </label>
+          <label class="field">
+            <span data-i18n="fieldConfirmPassword">Confirm Password *</span>
+            <input type="password" id="signup-confirm" required minlength="6" autocomplete="new-password" placeholder="Repeat password">
+          </label>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span data-i18n="fieldLanguage">Language</span>
+            <select id="signup-language">
+              <option value="en">English</option>
+              <option value="ar">العربية (Arabic)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="fieldTheme">Theme</span>
+            <select id="signup-theme">
+              <option value="paper" data-i18n="theme_paper">Archival Paper</option>
+              <option value="sepia" data-i18n="theme_sepia">Warm Sepia</option>
+              <option value="high-contrast" data-i18n="theme_high_contrast">High Contrast</option>
+              <option value="ink" data-i18n="theme_ink">Editorial Ink (Dark)</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit" data-i18n="authBtnSignup">Create Account</button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="index.html" id="btn-guest-continue" class="btn btn-ghost btn-sm" data-i18n="authContinueGuest">Continue as Guest</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 3,
-  "activeAccount": "Creator/Owner",
+  "schemaVersion": 5,
+  "activeAccount": null,
   "accounts": [
     {
       "handle": "Creator/Owner",
@@ -21,6 +21,77 @@
           "maxSeverity": "low",
           "excludeTag": "none"
         }
+      },
+      "passwordHash": "593ed15948fd179ebee00983c3a1c83ea1a9835a3026e8279463f79dcc964282",
+      "passwordHashFallback": "fnv1a_c6601ab7"
+    },
+    {
+      "handle": "tariq_m",
+      "displayName": "Tariq M.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "3e1a392ff59062261645d0355d9f2b1cd0e539f598c31ccb7de34e5e65f7c58f",
+      "passwordHashFallback": "fnv1a_7952467d",
+      "honesty": {
+        "accurate": 17,
+        "disputed": 2
+      },
+      "settings": {
+        "language": "ar",
+        "theme": "sepia",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "nora_k",
+      "displayName": "Nora K.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "7bb62dec1ed498e756969094b733cbce6b7469f82b5ff4b1685b7913d0dbec9b",
+      "passwordHashFallback": "fnv1a_d106d9fd",
+      "honesty": {
+        "accurate": 11,
+        "disputed": 3
+      },
+      "settings": {
+        "language": "en",
+        "theme": "ink",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "hana_r",
+      "displayName": "Hana R.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "0e95810bef8427a5209d696a6779197c08ed30cfa04431d00673ae3b81470597",
+      "passwordHashFallback": "fnv1a_ca768985",
+      "honesty": {
+        "accurate": 15,
+        "disputed": 0
+      },
+      "settings": {
+        "language": "en",
+        "theme": "high-contrast",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
       }
     },
     {
@@ -28,6 +99,8 @@
       "displayName": "Archivist 04",
       "role": "member",
       "protected": false,
+      "passwordHash": "a40b0f730885267d9359f0546eb582a8c425aff3a0460f1efa2dd414489c058e",
+      "passwordHashFallback": "fnv1a_2e9fdfbe",
       "honesty": {
         "accurate": 24,
         "disputed": 1
@@ -45,64 +118,185 @@
       }
     },
     {
-      "handle": "tariq_m",
-      "displayName": "Tariq M.",
+      "handle": "zayd_a",
+      "displayName": "Zayd A.",
       "role": "member",
       "protected": false,
+      "passwordHash": "e807918d14aa758e68ce4dfeebe557262390ba19a42b958616105614d7874877",
+      "passwordHashFallback": "fnv1a_761ceb1c",
       "honesty": {
-        "accurate": 17,
-        "disputed": 2
+        "accurate": 19,
+        "disputed": 1
       },
       "settings": {
         "language": "ar",
-        "theme": "sepia",
+        "theme": "paper",
         "defaults": {
           "group": "all",
-          "maxAge": "16+",
-          "category": "nudity_sexual",
-          "maxSeverity": "none",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
           "excludeTag": "none"
         }
       }
     },
     {
-      "handle": "nora_k",
-      "displayName": "Nora K.",
+      "handle": "layla_h",
+      "displayName": "Layla H.",
       "role": "member",
       "protected": false,
+      "passwordHash": "3a0cc3ad58570dd755f72cf9eedae940966d7981f92f58d0f141fc1b21ad3021",
+      "passwordHashFallback": "fnv1a_95f36ea1",
       "honesty": {
-        "accurate": 11,
-        "disputed": 3
+        "accurate": 13,
+        "disputed": 0
+      },
+      "settings": {
+        "language": "ar",
+        "theme": "ink",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "samir_d",
+      "displayName": "Samir D.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "18e3687b2c229225b2d63545783ef1549b76f79885192738f140704191ae86d9",
+      "passwordHashFallback": "fnv1a_95210ffa",
+      "honesty": {
+        "accurate": 9,
+        "disputed": 2
+      },
+      "settings": {
+        "language": "en",
+        "theme": "paper",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "maya_s",
+      "displayName": "Maya S.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "439919fbc2e9542a27633c138a52b1a21874a0ad5f7d7a0c70975760c4a38c63",
+      "passwordHashFallback": "fnv1a_55914042",
+      "honesty": {
+        "accurate": 21,
+        "disputed": 1
+      },
+      "settings": {
+        "language": "en",
+        "theme": "sepia",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "omar_f",
+      "displayName": "Omar F.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "3ac9c7b121f2b80212bfb14e3c15cfa09c39d004604eb777b7e3139a90736383",
+      "passwordHashFallback": "fnv1a_def2a05d",
+      "honesty": {
+        "accurate": 14,
+        "disputed": 1
+      },
+      "settings": {
+        "language": "ar",
+        "theme": "high-contrast",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "claire_v",
+      "displayName": "Claire V.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "fa16698adc8c2fd2c95589981d3a05238c8471d20ae974a51c6a82d67ab04ead",
+      "passwordHashFallback": "fnv1a_8727c22f",
+      "honesty": {
+        "accurate": 16,
+        "disputed": 2
+      },
+      "settings": {
+        "language": "en",
+        "theme": "paper",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "yousef_n",
+      "displayName": "Yousef N.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "527afa9182f2abaa63c00b68284b8b8a96451a07ce2b3c379dae9a4934545d68",
+      "passwordHashFallback": "fnv1a_aa0857e3",
+      "honesty": {
+        "accurate": 8,
+        "disputed": 0
+      },
+      "settings": {
+        "language": "ar",
+        "theme": "paper",
+        "defaults": {
+          "group": "all",
+          "maxAge": "all",
+          "category": "none",
+          "maxSeverity": "low",
+          "excludeTag": "none"
+        }
+      }
+    },
+    {
+      "handle": "elena_w",
+      "displayName": "Elena W.",
+      "role": "member",
+      "protected": false,
+      "passwordHash": "8766731bcce75479435f884793c89f537170a3d1483d87a11c6dabb6a03a98b2",
+      "passwordHashFallback": "fnv1a_d2b119d1",
+      "honesty": {
+        "accurate": 12,
+        "disputed": 1
       },
       "settings": {
         "language": "en",
         "theme": "ink",
         "defaults": {
-          "group": "visual",
+          "group": "all",
           "maxAge": "all",
           "category": "none",
-          "maxSeverity": "moderate",
-          "excludeTag": "none"
-        }
-      }
-    },
-    {
-      "handle": "hana_r",
-      "displayName": "Hana R.",
-      "role": "member",
-      "protected": false,
-      "honesty": {
-        "accurate": 15,
-        "disputed": 0
-      },
-      "settings": {
-        "language": "en",
-        "theme": "high-contrast",
-        "defaults": {
-          "group": "all",
-          "maxAge": "13+",
-          "category": "violence",
-          "maxSeverity": "moderate",
+          "maxSeverity": "low",
           "excludeTag": "none"
         }
       }
@@ -161,47 +355,6 @@
           "sensitivityTags": [
             "islamic:music",
             "christian:false-messiah-themes"
-          ]
-        },
-        {
-          "id": "sub-1002",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "moderate",
-              "sceneCount": 6,
-              "approximate": true,
-              "note": "Imperial politics and prophecy."
-            },
-            "violence": {
-              "severity": "moderate",
-              "sceneCount": 8,
-              "approximate": true,
-              "note": "Sword duels and battle scenes."
-            },
-            "profanity": {
-              "severity": "low",
-              "sceneCount": 3,
-              "approximate": false,
-              "note": "Mild expletives."
-            }
-          },
-          "sensitivityTags": [
-            "islamic:music"
           ]
         }
       ]
@@ -1313,47 +1466,6 @@
             "islamic:music",
             "islamic:alcohol",
             "christian:profanity"
-          ]
-        },
-        {
-          "id": "sub-1023",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "low",
-              "sceneCount": 2,
-              "approximate": false,
-              "note": "Brief non-explicit intimacy."
-            },
-            "lgbtq_themes": {
-              "severity": "moderate",
-              "sceneCount": 5,
-              "approximate": true,
-              "note": "Same-sex romantic subplot."
-            },
-            "political_ideological": {
-              "severity": "moderate",
-              "sceneCount": 10,
-              "approximate": true,
-              "note": "Corporate cultism critique."
-            },
-            "violence": {
-              "severity": "low",
-              "sceneCount": 4,
-              "approximate": false,
-              "note": "Brief blood and distress."
-            },
-            "profanity": {
-              "severity": "high",
-              "sceneCount": 25,
-              "approximate": true,
-              "note": "Frequent strong language."
-            }
-          },
-          "sensitivityTags": [
-            "islamic:music"
           ]
         }
       ]
@@ -2473,47 +2585,6 @@
             "islamic:magic-occult",
             "christian:magic-occult"
           ]
-        },
-        {
-          "id": "sub-1044",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "low",
-              "sceneCount": 2,
-              "approximate": false,
-              "note": "Occasional mild humor; modest overall."
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "violence": {
-              "severity": "moderate",
-              "sceneCount": 12,
-              "approximate": true,
-              "note": "Fantasy magic battles."
-            },
-            "profanity": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            }
-          },
-          "sensitivityTags": [
-            "islamic:music"
-          ]
         }
       ]
     },
@@ -3632,47 +3703,6 @@
             "islamic:music",
             "custom:dark-atmosphere"
           ]
-        },
-        {
-          "id": "sub-1065",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "lgbtq_themes": {
-              "severity": "low",
-              "sceneCount": 2,
-              "approximate": false,
-              "note": "Optional side-character pairs."
-            },
-            "political_ideological": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "violence": {
-              "severity": "low",
-              "sceneCount": null,
-              "approximate": false,
-              "note": "Stylized 2D sword combat."
-            },
-            "profanity": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            }
-          },
-          "sensitivityTags": [
-            "islamic:music"
-          ]
         }
       ]
     },
@@ -4790,47 +4820,6 @@
           "sensitivityTags": [
             "islamic:magic-occult"
           ]
-        },
-        {
-          "id": "sub-1086",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "violence": {
-              "severity": "low",
-              "sceneCount": 6,
-              "approximate": true,
-              "note": "Adventure skirmishes."
-            },
-            "profanity": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            }
-          },
-          "sensitivityTags": [
-            "islamic:magic-occult"
-          ]
         }
       ]
     },
@@ -5901,47 +5890,6 @@
           "sensitivityTags": [
             "islamic:modesty",
             "custom:psychological-distress"
-          ]
-        },
-        {
-          "id": "sub-1107",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "moderate",
-              "sceneCount": 4,
-              "approximate": false,
-              "note": "Non-graphic romantic encounters."
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "high",
-              "sceneCount": null,
-              "approximate": false,
-              "note": "Central authoritarianism theme."
-            },
-            "violence": {
-              "severity": "moderate",
-              "sceneCount": 5,
-              "approximate": true,
-              "note": "Interrogation and torture."
-            },
-            "profanity": {
-              "severity": "low",
-              "sceneCount": 4,
-              "approximate": true,
-              "note": "Mild language."
-            }
-          },
-          "sensitivityTags": [
-            "islamic:modesty"
           ]
         }
       ]
@@ -7029,47 +6977,6 @@
           "sensitivityTags": [
             "islamic:alcohol",
             "christian:violence"
-          ]
-        },
-        {
-          "id": "sub-1128",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "low",
-              "sceneCount": 3,
-              "approximate": true,
-              "note": "Implied wartime abuses; minimal nudity."
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "moderate",
-              "sceneCount": 12,
-              "approximate": true,
-              "note": "Pacifism and kingship."
-            },
-            "violence": {
-              "severity": "high",
-              "sceneCount": 40,
-              "approximate": true,
-              "note": "Graphic medieval warfare."
-            },
-            "profanity": {
-              "severity": "moderate",
-              "sceneCount": 15,
-              "approximate": true,
-              "note": "Moderate language."
-            }
-          },
-          "sensitivityTags": [
-            "islamic:alcohol"
           ]
         }
       ]
@@ -8159,47 +8066,6 @@
             "islamic:modesty",
             "islamic:magic-occult",
             "christian:magic-occult"
-          ]
-        },
-        {
-          "id": "sub-1149",
-          "contributor": "archivist_04",
-          "submittedAt": "2026-12-02T14:30:00Z",
-          "votes": {},
-          "categories": {
-            "nudity_sexual": {
-              "severity": "low",
-              "sceneCount": 3,
-              "approximate": true,
-              "note": "Occasional revealing outfits."
-            },
-            "lgbtq_themes": {
-              "severity": "none",
-              "sceneCount": 0,
-              "approximate": false,
-              "note": ""
-            },
-            "political_ideological": {
-              "severity": "low",
-              "sceneCount": 4,
-              "approximate": true,
-              "note": "Guild rivalries."
-            },
-            "violence": {
-              "severity": "high",
-              "sceneCount": 50,
-              "approximate": true,
-              "note": "Frequent blood and monster combat."
-            },
-            "profanity": {
-              "severity": "low",
-              "sceneCount": 8,
-              "approximate": true,
-              "note": "Mild language."
-            }
-          },
-          "sensitivityTags": [
-            "islamic:modesty"
           ]
         }
       ]

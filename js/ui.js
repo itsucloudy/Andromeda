@@ -3,12 +3,11 @@ import {
   DEFAULT_SETTINGS,
   EXCLUDE_PRESETS,
   MEDIA_TYPES,
-  MEDIA_TYPE_MAP,
   SENSITIVITY_TAGS,
   SEVERITY_LEVELS
 } from './constants.js';
 import { getCommunityStats, getHonestyStats } from './aggregator.js';
-import { severityLabel, t } from './i18n.js';
+import { ageLabel, formatLabel, getLanguage, groupLabel, severityLabel, t, tagLabel } from './i18n.js';
 
 let toastTimer = null;
 
@@ -105,49 +104,62 @@ export function renderHeroMetrics(catalog) {
   document.getElementById('stat-honesty').textContent = stats.avgHonesty;
 }
 
+export function renderLangToggle() {
+  const btn = document.getElementById('btn-lang-toggle');
+  if (btn) btn.textContent = getLanguage() === 'ar' ? 'English' : 'العربية';
+}
+
 export function renderAccountButton(account) {
   const btn = document.getElementById('btn-open-account');
+  const loginLink = document.getElementById('link-auth-login');
+  const signupLink = document.getElementById('link-auth-signup');
+  const signedIn = Boolean(account);
+
+  btn.hidden = !signedIn;
+  if (loginLink) loginLink.hidden = signedIn;
+  if (signupLink) signupLink.hidden = signedIn;
+
   btn.classList.toggle('btn-owner-account', isOwnerAccount(account));
-  if (!account) {
-    btn.innerHTML = `<span>${escapeHtml(t('guestLabel'))}</span>`;
-    return;
-  }
-  const label = isOwnerAccount(account) ? account.handle : `@${account.handle}`;
+  if (!account) return;
+  const label = isOwnerAccount(account) ? t('ownerBadge') : `@${account.handle}`;
   btn.innerHTML = `<span>${escapeHtml(label)}</span> ${renderHonestyBadge(account)}`;
 }
 
 export function populateStaticControls() {
   const filterCat = document.getElementById('filter-category');
   const defaultCat = document.getElementById('setting-default-category');
-  for (const cat of CATEGORIES) {
-    const opt = `<option value="${cat.key}">${escapeHtml(cat.label)}</option>`;
-    filterCat.insertAdjacentHTML('beforeend', opt);
-    defaultCat.insertAdjacentHTML('beforeend', opt);
-  }
+  const prevFilterCat = filterCat.value || 'none';
+  const prevDefaultCat = defaultCat.value || 'none';
+
+  const catOptions = `<option value="none">${escapeHtml(t('noLimit'))}</option>` +
+    CATEGORIES.map((cat) => `<option value="${cat.key}">${escapeHtml(t(`cat_${cat.key}`))}</option>`).join('');
+  filterCat.innerHTML = catOptions;
+  defaultCat.innerHTML = catOptions;
+  filterCat.value = prevFilterCat;
+  defaultCat.value = prevDefaultCat;
 
   const inputType = document.getElementById('input-media-type');
-  for (const mt of MEDIA_TYPES) {
-    inputType.insertAdjacentHTML(
-      'beforeend',
-      `<option value="${mt.value}">${escapeHtml(mt.label)} (${mt.group})</option>`
-    );
-  }
+  const prevInputType = inputType.value || MEDIA_TYPES[0].value;
+  inputType.innerHTML = MEDIA_TYPES.map(
+    (mt) => `<option value="${mt.value}">${escapeHtml(formatLabel(mt.value))} (${escapeHtml(groupLabel(mt.group))})</option>`
+  ).join('');
+  inputType.value = prevInputType;
 
   const catInputs = document.getElementById('category-inputs');
   catInputs.innerHTML = CATEGORIES.map(
     (cat) => `
       <div class="category-row">
-        <span class="category-name">${escapeHtml(cat.label)}</span>
-        <select data-cat-severity="${cat.key}" aria-label="${escapeHtml(cat.label)} severity">
-          <option value="">Severity (opt.)</option>
-          ${SEVERITY_LEVELS.map((lvl) => `<option value="${lvl}">${lvl}</option>`).join('')}
+        <span class="category-name">${escapeHtml(t(`cat_${cat.key}`))}</span>
+        <select data-cat-severity="${cat.key}" aria-label="${escapeHtml(t(`cat_${cat.key}`))}">
+          <option value="">${escapeHtml(t('sevOptional'))}</option>
+          ${SEVERITY_LEVELS.map((lvl) => `<option value="${lvl}">${escapeHtml(severityLabel(lvl))}</option>`).join('')}
         </select>
-        <input type="number" min="0" placeholder="Count" data-cat-count="${cat.key}" aria-label="${escapeHtml(cat.label)} count">
+        <input type="number" min="0" placeholder="${escapeHtml(t('placeholderCount'))}" data-cat-count="${cat.key}">
         <label class="checkbox-inline">
           <input type="checkbox" data-cat-approx="${cat.key}">
-          Approx.
+          ${escapeHtml(t('labelApprox'))}
         </label>
-        <input type="text" placeholder="Context note (optional)" data-cat-note="${cat.key}" aria-label="${escapeHtml(cat.label)} note">
+        <input type="text" placeholder="${escapeHtml(t('placeholderNote'))}" data-cat-note="${cat.key}">
       </div>
     `
   ).join('');
@@ -157,7 +169,7 @@ export function populateStaticControls() {
     (tag) => `
       <label class="tag-option">
         <input type="checkbox" name="sensitivity-tag" value="${tag.value}">
-        <span>${escapeHtml(tag.label)}</span>
+        <span>${escapeHtml(tagLabel(tag.value))}</span>
       </label>
     `
   ).join('');
@@ -167,8 +179,8 @@ export function updateTypeFilterOptions(group, selectedType) {
   const select = document.getElementById('filter-type');
   const types = group === 'all' ? MEDIA_TYPES : MEDIA_TYPES.filter((mt) => mt.group === group);
   select.innerHTML =
-    '<option value="all">All Formats</option>' +
-    types.map((mt) => `<option value="${mt.value}">${escapeHtml(mt.label)}</option>`).join('');
+    `<option value="all">${escapeHtml(t('allFormats'))}</option>` +
+    types.map((mt) => `<option value="${mt.value}">${escapeHtml(formatLabel(mt.value))}</option>`).join('');
   select.value = types.some((mt) => mt.value === selectedType) ? selectedType : 'all';
 }
 
@@ -182,19 +194,19 @@ export function updateExcludeTagOptions(allItems, selectedValue) {
   }
 
   const options = [
-    '<option value="none">No Tag Exclusion</option>',
-    '<optgroup label="Presets">',
-    ...EXCLUDE_PRESETS.map((p) => `<option value="${p.value}">${escapeHtml(p.label)}</option>`),
+    `<option value="none">${escapeHtml(t('noTagExclusion'))}</option>`,
+    `<optgroup label="${escapeHtml(t('optGroupPresets'))}">`,
+    ...EXCLUDE_PRESETS.map((p) => `<option value="${p.value}">${escapeHtml(tagLabel(p.value))}</option>`),
     '</optgroup>',
-    '<optgroup label="Standard Flags">',
-    ...SENSITIVITY_TAGS.map((tag) => `<option value="${tag.value}">${escapeHtml(tag.label)}</option>`),
+    `<optgroup label="${escapeHtml(t('optGroupStandard'))}">`,
+    ...SENSITIVITY_TAGS.map((tag) => `<option value="${tag.value}">${escapeHtml(tagLabel(tag.value))}</option>`),
     '</optgroup>'
   ];
 
   if (extraTags.size) {
     options.push(
-      '<optgroup label="Community / Custom Tags">',
-      ...[...extraTags].sort().map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tag)}</option>`),
+      `<optgroup label="${escapeHtml(t('optGroupCustom'))}">`,
+      ...[...extraTags].sort().map((tag) => `<option value="${escapeHtml(tag)}">${escapeHtml(tagLabel(tag))}</option>`),
       '</optgroup>'
     );
   }
@@ -232,17 +244,17 @@ export function renderCatalog(items, totalCount, viewMode, summaryLangPrefs = {}
   emptyState.hidden = true;
 
   cardsContainer.innerHTML = items.map((item) => {
-    const typeLabel = MEDIA_TYPE_MAP[item.mediaType]?.label || item.mediaType;
+    const typeLabel = formatLabel(item.mediaType);
     const cats = item.aggregated.categories;
     const tagsHtml = item.aggregated.tags.length
-      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tag)}</span>`).join('')
+      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
       : '<span class="muted">—</span>';
 
     return `
       <article class="media-card">
         <div class="card-head">
           <div>
-            <button type="button" class="title-btn" data-open-detail="${escapeHtml(item.id)}">
+            <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
               ${escapeHtml(item.title)}
             </button>
             <div class="card-meta-row">
@@ -253,7 +265,7 @@ export function renderCatalog(items, totalCount, viewMode, summaryLangPrefs = {}
               <span>${item.aggregated.submissionCount} ${escapeHtml(t('colReports'))}</span>
             </div>
           </div>
-          <span class="age-badge">${escapeHtml(item.ageRating)}</span>
+          <span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span>
         </div>
         ${renderSummaryBlock(item, summaryLangPrefs[item.id])}
         <div class="card-cats">
@@ -272,32 +284,32 @@ export function renderCatalog(items, totalCount, viewMode, summaryLangPrefs = {}
         </div>
         <div class="card-footer">
           <div class="tag-list">${tagsHtml}</div>
-          <button type="button" class="btn btn-sm" data-open-detail="${escapeHtml(item.id)}">Details</button>
+          <button type="button" class="btn btn-sm" data-open-detail="${escapeHtml(item.id)}">${escapeHtml(t('btnDetails'))}</button>
         </div>
       </article>
     `;
   }).join('');
 
   tbody.innerHTML = items.map((item) => {
-    const typeLabel = MEDIA_TYPE_MAP[item.mediaType]?.label || item.mediaType;
+    const typeLabel = formatLabel(item.mediaType);
     const cats = item.aggregated.categories;
     const { text: summaryText, lang: summaryLang } = resolveSummary(item.summary, summaryLangPrefs[item.id]);
-    const dirAttr = summaryLang === 'ar' ? ' dir="rtl"' : '';
+    const dirAttr = summaryLang === 'ar' ? ' dir="rtl"' : ' dir="ltr"';
     const tagsHtml = item.aggregated.tags.length
-      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tag)}</span>`).join('')
+      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
       : '<span class="muted">—</span>';
 
     return `
       <tr>
         <td class="title-cell">
-          <button type="button" class="title-btn" data-open-detail="${escapeHtml(item.id)}">
+          <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
             ${escapeHtml(item.title)}
           </button>
           <span class="title-year">${escapeHtml(item.year)}</span>
           ${summaryText ? `<div class="title-summary"${dirAttr}>${escapeHtml(summaryText)}</div>` : ''}
         </td>
         <td class="type-label">${escapeHtml(typeLabel)}</td>
-        <td><span class="age-badge">${escapeHtml(item.ageRating)}</span></td>
+        <td><span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span></td>
         ${CATEGORIES.map((c) => `<td>${renderSeverityCell(cats[c.key])}</td>`).join('')}
         <td><div class="tag-list">${tagsHtml}</div></td>
         <td class="reports-cell">${item.aggregated.submissionCount}</td>
@@ -308,18 +320,18 @@ export function renderCatalog(items, totalCount, viewMode, summaryLangPrefs = {}
 
 export function renderDetailDialog(item, accounts, activeAccount, preferredLang) {
   const dialog = document.getElementById('detail-dialog');
-  const typeLabel = MEDIA_TYPE_MAP[item.mediaType]?.label || item.mediaType;
+  const typeLabel = formatLabel(item.mediaType);
   const accountMap = Object.fromEntries(accounts.map((a) => [a.handle, a]));
 
   document.getElementById('detail-title').textContent = `${item.title} (${item.year})`;
   document.getElementById('detail-meta').textContent =
-    `${typeLabel} · ${item.ageRating} · ${item.aggregated.submissionCount} ${t('colReports')}`;
+    `${typeLabel} · ${ageLabel(item.ageRating)} · ${item.aggregated.submissionCount} ${t('colReports')}`;
   document.getElementById('btn-rate-existing').dataset.mediaId = item.id;
 
   const cats = item.aggregated.categories;
   const tagChips = item.aggregated.tags.length
     ? item.aggregated.tags
-        .map((tag) => `<span class="tag-chip">${escapeHtml(tag)} (${item.aggregated.tagCounts[tag]})</span>`)
+        .map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))} (${item.aggregated.tagCounts[tag]})</span>`)
         .join('')
     : '<span class="muted">—</span>';
 
@@ -347,7 +359,7 @@ export function renderDetailDialog(item, accounts, activeAccount, preferredLang)
       <article class="submission-card ${isOwner ? 'is-owner' : ''}">
         <div class="submission-header">
           <span class="submission-author">
-            ${isOwner ? escapeHtml(sub.contributor) : `@${escapeHtml(sub.contributor || 'Anonymous')}`}
+            ${isOwner ? escapeHtml(t('ownerBadge')) : `@${escapeHtml(sub.contributor || t('placeholderAnonymous'))}`}
             ${isOwner ? `<span class="badge owner-badge">${escapeHtml(t('ownerBadge'))}</span>` : ''}
             ${authorAcc ? renderHonestyBadge(authorAcc) : ''}
           </span>
@@ -388,10 +400,10 @@ export function renderDetailDialog(item, accounts, activeAccount, preferredLang)
       <table class="detail-table">
         <thead>
           <tr>
-            <th>Category</th>
-            <th>Consensus</th>
-            <th>Avg. Count</th>
-            <th>Notes</th>
+            <th>${escapeHtml(t('colCategory'))}</th>
+            <th>${escapeHtml(t('colConsensus'))}</th>
+            <th>${escapeHtml(t('colAvgCount'))}</th>
+            <th>${escapeHtml(t('colNotes'))}</th>
           </tr>
         </thead>
         <tbody>
@@ -465,26 +477,17 @@ export function openSubmitDialog(targetItem, activeAccount) {
 
 export function renderAccountDialog(accounts, activeAccount) {
   const dialog = document.getElementById('account-dialog');
-  const switcher = document.getElementById('account-switcher');
   const summary = document.getElementById('account-honesty-summary');
   const settingsForm = document.getElementById('settings-form');
   const deleteBtn = document.getElementById('btn-delete-account');
+  const signOutBtn = document.getElementById('btn-sign-out');
   const isOwner = isOwnerAccount(activeAccount);
-
-  switcher.innerHTML = `<option value="">${escapeHtml(t('guestLabel'))}</option>` +
-    accounts.map((acc) => {
-      const stats = getHonestyStats(acc);
-      const suffix = stats.rate === null ? 'new' : `${stats.rate}%`;
-      const prefix = isOwnerAccount(acc) ? '' : '@';
-      return `<option value="${escapeHtml(acc.handle)}">${prefix}${escapeHtml(acc.handle)} — ${escapeHtml(acc.displayName)} (${suffix})</option>`;
-    }).join('');
-  switcher.value = activeAccount?.handle || '';
 
   summary.classList.toggle('is-owner', isOwner);
   if (activeAccount) {
     const stats = getHonestyStats(activeAccount);
     summary.innerHTML = `
-      <span><strong>${escapeHtml(activeAccount.displayName)}</strong> (${stats.accurate}/${stats.total})</span>
+      <span><strong>${escapeHtml(isOwner ? t('ownerBadge') : activeAccount.displayName)}</strong> (${stats.accurate}/${stats.total})</span>
       <span>${isOwner ? `<span class="badge owner-badge">${escapeHtml(t('ownerBadge'))}</span> ` : ''}${renderHonestyBadge(activeAccount)}</span>
     `;
   } else {
@@ -501,6 +504,7 @@ export function renderAccountDialog(accounts, activeAccount) {
   document.getElementById('setting-default-exclude').value = s.defaults?.excludeTag || 'none';
 
   settingsForm.querySelector('button[type="submit"]').disabled = !activeAccount;
+  if (signOutBtn) signOutBtn.disabled = !activeAccount;
   deleteBtn.disabled = !activeAccount || isOwner;
   deleteBtn.textContent = isOwner ? t('protectedAccount') : t('btnDeleteAccount');
   deleteBtn.classList.remove('btn-danger-confirm');

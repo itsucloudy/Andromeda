@@ -4,6 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Andromeda — Community Media Content Advisory</title>
+  <meta name="description" content="Andromeda is a community-driven content advisory index for films, TV series, anime, video games, books, novels, manga, and manhwa.">
+  <meta property="og:title" content="Andromeda — Community Media Content Advisory">
+  <meta property="og:description" content="Check severity ratings, scene counts, and cultural or religious advisories before you watch, play, or read.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#f6f4ef">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a017' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(-28 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d4a017' stroke='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -16,7 +22,7 @@
           <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-28 12 12)"/>
           <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
         </svg>
-        <span class="brand-name">Andromeda</span>
+        <span class="brand-name" data-i18n="brandName">Andromeda</span>
         <span class="brand-tag" data-i18n="brandTag">Advisory Index</span>
       </div>
 
@@ -28,9 +34,11 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" id="btn-lang-toggle" class="btn btn-sm">العربية</button>
         <button type="button" id="btn-open-account" class="btn"></button>
+        <a href="auth.html" id="link-auth-login" class="btn" data-i18n="authTabLogin" hidden>Log In</a>
+        <a href="auth.html?mode=signup" id="link-auth-signup" class="btn btn-ghost" data-i18n="authTabSignup" hidden>Sign Up</a>
         <button type="button" id="btn-open-new-title" class="btn btn-primary" data-i18n="btnSubmitTitle">+ Submit Title</button>
-        <button type="button" id="btn-reset-data" class="btn btn-ghost btn-sm" data-i18n="btnReset">Reset</button>
       </div>
     </div>
   </header>
@@ -93,7 +101,7 @@
           <span data-i18n="filterMaxAge">Max Age</span>
           <select id="filter-age">
             <option value="all" data-i18n="anyAge">Any Age</option>
-            <option value="All Ages">All Ages</option>
+            <option value="All Ages" data-i18n="ageAllAges">All Ages</option>
             <option value="13+">13+</option>
             <option value="16+">16+</option>
             <option value="18+">18+</option>
@@ -167,6 +175,16 @@
     </section>
   </main>
 
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="muted" data-i18n="footerNote">Andromeda — Open community media content advisory index.</p>
+      <div class="footer-actions">
+        <button type="button" id="btn-export-json" class="btn btn-ghost btn-sm" data-i18n="btnExportJson">Export JSON</button>
+        <a href="auth.html" class="btn btn-ghost btn-sm" data-i18n="authSwitchLink">Log In / Sign Up</a>
+      </div>
+    </div>
+  </footer>
+
   <!-- Detail Dialog -->
   <dialog id="detail-dialog" class="dialog" aria-labelledby="detail-title">
     <div class="dialog-header">
@@ -209,7 +227,7 @@
           <label class="field">
             <span data-i18n="fieldAgeRating">Age Rating *</span>
             <select id="input-age-rating" required>
-              <option value="All Ages">All Ages</option>
+              <option value="All Ages" data-i18n="ageAllAges">All Ages</option>
               <option value="13+">13+</option>
               <option value="16+">16+</option>
               <option value="18+">18+</option>
@@ -219,21 +237,21 @@
         <div class="form-grid">
           <label class="field">
             <span data-i18n="fieldSummaryEn">Description (English)</span>
-            <textarea id="input-summary-en" rows="2" placeholder="Neutral description in English..."></textarea>
+            <textarea id="input-summary-en" rows="2" data-i18n-placeholder="placeholderSummaryEn" placeholder="Neutral description in English..."></textarea>
           </label>
           <label class="field">
             <span data-i18n="fieldSummaryAr">Description (Arabic / العربية)</span>
-            <textarea id="input-summary-ar" rows="2" dir="rtl" placeholder="وصف مختصر ومحايد بالعربية..."></textarea>
+            <textarea id="input-summary-ar" rows="2" dir="rtl" data-i18n-placeholder="placeholderSummaryAr" placeholder="وصف مختصر ومحايد بالعربية..."></textarea>
           </label>
         </div>
         <div class="form-grid">
           <label class="field">
             <span data-i18n="fieldExtraLang">Extra Language Code (optional)</span>
-            <input type="text" id="input-summary-extra-lang" maxlength="8" placeholder="e.g. fr, es, ja, tr">
+            <input type="text" id="input-summary-extra-lang" maxlength="8" data-i18n-placeholder="placeholderExtraLang" placeholder="e.g. fr, es, ja, tr">
           </label>
           <label class="field">
             <span data-i18n="fieldExtraSummary">Extra Language Description</span>
-            <input type="text" id="input-summary-extra-text" placeholder="Optional description in another language...">
+            <input type="text" id="input-summary-extra-text" data-i18n-placeholder="placeholderExtraSummary" placeholder="Optional description in another language...">
           </label>
         </div>
       </fieldset>
@@ -242,7 +260,7 @@
         <legend data-i18n="legendAdvisory">Content Advisory (Use Severity, Scene Count, or Both)</legend>
         <label class="field field-inline">
           <span data-i18n="fieldContributor">Contributor Handle</span>
-          <input type="text" id="input-contributor" placeholder="Anonymous">
+          <input type="text" id="input-contributor" data-i18n-placeholder="placeholderAnonymous" placeholder="Anonymous">
         </label>
         <div id="category-inputs" class="category-grid"></div>
       </fieldset>
@@ -252,7 +270,7 @@
         <div id="tag-checkboxes" class="tag-grid"></div>
         <label class="field">
           <span data-i18n="fieldCustomTags">Custom Tags (comma-separated)</span>
-          <input type="text" id="input-custom-tags" placeholder="e.g. flashing-lights, gambling">
+          <input type="text" id="input-custom-tags" data-i18n-placeholder="placeholderCustomTags" placeholder="e.g. flashing-lights, gambling">
         </label>
       </fieldset>
 
@@ -272,14 +290,10 @@
     <div class="dialog-body">
       <fieldset class="form-section">
         <legend data-i18n="legendActiveAccount">Active Account</legend>
-        <div class="account-switch-row">
-          <label class="field">
-            <span data-i18n="fieldSelectAccount">Switch Account</span>
-            <select id="account-switcher"></select>
-          </label>
-          <div id="account-honesty-summary" class="honesty-summary"></div>
-        </div>
+        <div id="account-honesty-summary" class="honesty-summary"></div>
         <div class="account-actions-row">
+          <a href="auth.html" class="btn btn-sm" data-i18n="authSwitchLink">Log In / Sign Up</a>
+          <button type="button" id="btn-sign-out" class="btn btn-sm" data-i18n="btnSignOut">Sign Out</button>
           <button type="button" id="btn-delete-account" class="btn btn-sm btn-danger" data-i18n="btnDeleteAccount">Delete Account</button>
         </div>
       </fieldset>
@@ -298,10 +312,10 @@
             <label class="field">
               <span data-i18n="fieldTheme">Theme</span>
               <select id="setting-theme">
-                <option value="paper">Archival Paper</option>
-                <option value="sepia">Warm Sepia</option>
-                <option value="high-contrast">High Contrast</option>
-                <option value="ink">Editorial Ink (Dark)</option>
+                <option value="paper" data-i18n="theme_paper">Archival Paper</option>
+                <option value="sepia" data-i18n="theme_sepia">Warm Sepia</option>
+                <option value="high-contrast" data-i18n="theme_high_contrast">High Contrast</option>
+                <option value="ink" data-i18n="theme_ink">Editorial Ink (Dark)</option>
               </select>
             </label>
           </div>
@@ -310,17 +324,17 @@
             <label class="field">
               <span data-i18n="fieldDefaultGroup">Default Media Group</span>
               <select id="setting-default-group">
-                <option value="all">All Media</option>
-                <option value="visual">Visual</option>
-                <option value="interactive">Interactive</option>
-                <option value="written">Written</option>
+                <option value="all" data-i18n="tabAll">All Media</option>
+                <option value="visual" data-i18n="tabVisual">Visual</option>
+                <option value="interactive" data-i18n="tabInteractive">Interactive</option>
+                <option value="written" data-i18n="tabWritten">Written</option>
               </select>
             </label>
             <label class="field">
               <span data-i18n="fieldDefaultAge">Default Max Age</span>
               <select id="setting-default-age">
-                <option value="all">Any Age</option>
-                <option value="All Ages">All Ages</option>
+                <option value="all" data-i18n="anyAge">Any Age</option>
+                <option value="All Ages" data-i18n="ageAllAges">All Ages</option>
                 <option value="13+">13+</option>
                 <option value="16+">16+</option>
                 <option value="18+">18+</option>
@@ -329,16 +343,16 @@
             <label class="field">
               <span data-i18n="fieldDefaultCategory">Default Category Limit</span>
               <select id="setting-default-category">
-                <option value="none">No Category Limit</option>
+                <option value="none" data-i18n="noLimit">No Category Limit</option>
               </select>
             </label>
             <label class="field">
               <span data-i18n="fieldDefaultSeverity">Default Max Severity</span>
               <select id="setting-default-severity">
-                <option value="none">None</option>
-                <option value="low">Low</option>
-                <option value="moderate">Moderate</option>
-                <option value="high">High</option>
+                <option value="none" data-i18n="sevNone">None</option>
+                <option value="low" data-i18n="sevLow">Low</option>
+                <option value="moderate" data-i18n="sevModerate">Moderate</option>
+                <option value="high" data-i18n="sevHigh">High</option>
               </select>
             </label>
           </div>
@@ -354,24 +368,7 @@
         </fieldset>
       </form>
 
-      <form id="create-account-form" class="form-section">
-        <fieldset class="fieldset-plain">
-          <legend data-i18n="legendCreateAccount">Create New Account</legend>
-          <div class="form-grid">
-            <label class="field">
-              <span data-i18n="fieldHandle">Handle *</span>
-              <input type="text" id="new-account-handle" required pattern="[a-zA-Z0-9_-]{3,24}" placeholder="e.g. layla_09">
-            </label>
-            <label class="field">
-              <span data-i18n="fieldDisplayName">Display Name *</span>
-              <input type="text" id="new-account-name" required placeholder="e.g. Layla H.">
-            </label>
-          </div>
-          <div class="form-footer">
-            <button type="submit" class="btn" data-i18n="btnCreateAccount">Create &amp; Switch</button>
-          </div>
-        </fieldset>
-      </form>
+
     </div>
   </dialog>
 

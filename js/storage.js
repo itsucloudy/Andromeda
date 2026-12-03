@@ -12,6 +12,20 @@ function safeRemove(key) {
   try { localStorage.removeItem(key); } catch { /* ignore */ }
 }
 
+export async function hashPassword(password) {
+  const text = `andromeda::${password}`;
+  if (window.crypto?.subtle) {
+    const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `fnv1a_${(hash >>> 0).toString(16)}`;
+}
+
 async function fetchSeed() {
   const res = await fetch('./data/seed.json');
   if (!res.ok) throw new Error(`Failed to load seed.json (${res.status})`);
@@ -37,34 +51,49 @@ export function saveCatalog(catalog) {
   safeSet(STORAGE_KEY, JSON.stringify(catalog));
 }
 
-export async function resetCatalog() {
-  safeRemove(STORAGE_KEY);
-  const seed = await fetchSeed();
-  saveCatalog(seed);
-  return seed;
-}
-
 export function getActiveAccount(catalog) {
   if (!catalog.activeAccount) return null;
   return catalog.accounts.find((a) => a.handle === catalog.activeAccount) || null;
 }
 
-export function setActiveAccount(catalog, handle) {
-  const updated = { ...catalog, activeAccount: handle || null };
+export function signOut(catalog) {
+  const updated = { ...catalog, activeAccount: null };
   saveCatalog(updated);
   return updated;
 }
 
-export function createAccount(catalog, handle, displayName) {
+export async function authenticateAccount(catalog, handle, password) {
+  const needle = handle.trim().toLowerCase();
+  const account = catalog.accounts.find((a) => a.handle.toLowerCase() === needle);
+  if (!account) throw new Error('Account not found.');
+
+  const incoming = await hashPassword(password);
+  const valid = incoming === account.passwordHash || incoming === account.passwordHashFallback;
+  if (!valid) throw new Error('Incorrect password.');
+
+  const updated = { ...catalog, activeAccount: account.handle };
+  saveCatalog(updated);
+  return updated;
+}
+
+export async function registerAccount(catalog, { handle, displayName, password, language, theme }) {
   const cleanHandle = handle.trim().toLowerCase();
-  if (catalog.accounts.some((a) => a.handle === cleanHandle)) {
-    throw new Error('Handle already exists.');
+  if (catalog.accounts.some((a) => a.handle.toLowerCase() === cleanHandle)) {
+    throw new Error('Handle is already taken.');
   }
+  const passwordHash = await hashPassword(password);
+  const settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  if (language) settings.language = language;
+  if (theme) settings.theme = theme;
+
   const account = {
     handle: cleanHandle,
     displayName: displayName.trim(),
+    role: 'member',
+    protected: false,
+    passwordHash,
     honesty: { accurate: 0, disputed: 0 },
-    settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
+    settings
   };
   const updated = {
     ...catalog,
@@ -79,9 +108,7 @@ export function deleteAccount(catalog, handle) {
   const target = catalog.accounts.find((a) => a.handle === handle);
   if (!target || target.protected || target.role === 'owner') return catalog;
   const remaining = catalog.accounts.filter((a) => a.handle !== handle);
-  const nextActive = catalog.activeAccount === handle
-    ? (remaining[0]?.handle || null)
-    : catalog.activeAccount;
+  const nextActive = catalog.activeAccount === handle ? null : catalog.activeAccount;
   const updated = { ...catalog, accounts: remaining, activeAccount: nextActive };
   saveCatalog(updated);
   return updated;
