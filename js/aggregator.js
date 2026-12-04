@@ -22,6 +22,62 @@ export function getCommunityStats(catalog) {
   return { titles, reports, avgHonesty };
 }
 
+export function getStarStats(catalog, mediaId) {
+  const scores = [];
+  for (const acc of catalog.accounts || []) {
+    const r = acc.tracking?.[mediaId]?.rating;
+    if (typeof r === 'number' && r >= 1 && r <= 5) scores.push(r);
+  }
+  const guestR = catalog.guestTracking?.[mediaId]?.rating;
+  if (typeof guestR === 'number' && guestR >= 1 && guestR <= 5) scores.push(guestR);
+  if (!scores.length) return { avg: null, count: 0 };
+  const avg = Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10;
+  return { avg, count: scores.length };
+}
+
+export function getTrustedLeaderboard(catalog) {
+  const subCounts = {};
+  for (const item of catalog.media || []) {
+    for (const sub of item.submissions || []) {
+      const h = (sub.contributor || '').toLowerCase();
+      if (h) subCounts[h] = (subCounts[h] || 0) + 1;
+    }
+  }
+
+  return (catalog.accounts || [])
+    .map((acc) => {
+      const honesty = getHonestyStats(acc);
+      const reports = subCounts[acc.handle.toLowerCase()] || 0;
+      const trackingEntries = Object.values(acc.tracking || {});
+      const ratingsCount = trackingEntries.filter((e) => (e.rating || 0) > 0).length;
+      const trackedCount = trackingEntries.filter((e) => e.status && e.status !== 'none').length;
+      const notesCount = trackingEntries.filter((e) => e.note && e.note.trim()).length;
+
+      // Transparent composite Trust Score:
+      // Verified accuracy carries the highest weight, followed by reports submitted and engagement.
+      const accuracyPoints = honesty.accurate * 12 - honesty.disputed * 10;
+      const honestyBonus = honesty.rate !== null ? Math.round(honesty.rate * 0.5) : 0;
+      const contributionPoints = reports * 8;
+      const engagementPoints = ratingsCount * 2 + trackedCount + notesCount * 2;
+      const trustScore = Math.max(0, accuracyPoints + honestyBonus + contributionPoints + engagementPoints);
+
+      return {
+        account: acc,
+        honesty,
+        reports,
+        ratingsCount,
+        trackedCount,
+        notesCount,
+        trustScore
+      };
+    })
+    .sort((a, b) => {
+      if (b.trustScore !== a.trustScore) return b.trustScore - a.trustScore;
+      if ((b.honesty.rate ?? -1) !== (a.honesty.rate ?? -1)) return (b.honesty.rate ?? -1) - (a.honesty.rate ?? -1);
+      return b.reports - a.reports;
+    });
+}
+
 export function aggregateMedia(item) {
   const submissions = item.submissions || [];
   const categories = {};

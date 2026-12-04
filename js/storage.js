@@ -1,15 +1,52 @@
-import { DEFAULT_SETTINGS, STORAGE_KEY } from './constants.js';
+import {
+  CATALOG_DATA_FILES,
+  DB_NAME,
+  DB_STORE,
+  DEFAULT_SETTINGS,
+  FORMAT_UNIT_DEFAULTS,
+  STORAGE_KEY
+} from './constants.js';
 
-function safeGet(key) {
-  try { return localStorage.getItem(key); } catch { return null; }
+let dbPromise = null;
+let writeQueue = Promise.resolve();
+
+function openDatabase() {
+  if (dbPromise) return dbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  dbPromise = new Promise((resolve) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) {
+        db.createObjectStore(DB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+  return dbPromise;
 }
 
-function safeSet(key, val) {
-  try { localStorage.setItem(key, val); } catch { /* ignore */ }
+async function idbGet(key) {
+  const db = await openDatabase();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const req = tx.objectStore(DB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result ?? null);
+    req.onerror = () => resolve(null);
+  });
 }
 
-function safeRemove(key) {
-  try { localStorage.removeItem(key); } catch { /* ignore */ }
+async function idbSet(key, val) {
+  const db = await openDatabase();
+  if (!db) return;
+  return new Promise((resolve) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
 }
 
 export async function hashPassword(password) {
@@ -26,29 +63,66 @@ export async function hashPassword(password) {
   return `fnv1a_${(hash >>> 0).toString(16)}`;
 }
 
+async function fetchSplitCatalog() {
+  const results = await Promise.all(
+    CATALOG_DATA_FILES.map(async (url) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return Array.isArray(data) ? data : (Array.isArray(data?.media) ? data.media : null);
+      } catch {
+        return null;
+      }
+    })
+  );
+  const loaded = results.filter(Boolean);
+  if (!loaded.length) return null;
+  return {
+    schemaVersion: 8,
+    activeAccount: null,
+    accounts: [],
+    guestTracking: {},
+    media: loaded.flat()
+  };
+}
+
 async function fetchSeed() {
+  const split = await fetchSplitCatalog();
+  if (split && split.media.length) return split;
   const res = await fetch('./data/seed.json');
-  if (!res.ok) throw new Error(`Failed to load seed.json (${res.status})`);
-  return res.json();
+  if (!res.ok) throw new Error(`Failed to load catalog data (${res.status})`);
+  const data = await res.json();
+  if (!data.guestTracking) data.guestTracking = {};
+  return data;
 }
 
 export async function loadCatalog() {
-  const raw = safeGet(STORAGE_KEY);
-  if (raw) {
+  const saved = await idbGet(STORAGE_KEY);
+  if (saved && Array.isArray(saved.media) && Array.isArray(saved.accounts)) {
+    if (!saved.guestTracking) saved.guestTracking = {};
     try {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.media) && Array.isArray(parsed.accounts)) return parsed;
+      const fresh = await fetchSeed();
+      const existingIds = new Set(saved.media.map((m) => m.id));
+      const added = fresh.media.filter((m) => !existingIds.has(m.id));
+      if (added.length) {
+        const merged = { ...saved, media: [...saved.media, ...added] };
+        await saveCatalog(merged);
+        return merged;
+      }
     } catch {
-      safeRemove(STORAGE_KEY);
+      /* offline or unchanged: return saved catalog */
     }
+    return saved;
   }
   const seed = await fetchSeed();
-  saveCatalog(seed);
+  await saveCatalog(seed);
   return seed;
 }
 
 export function saveCatalog(catalog) {
-  safeSet(STORAGE_KEY, JSON.stringify(catalog));
+  writeQueue = writeQueue.then(() => idbSet(STORAGE_KEY, catalog)).catch(() => {});
+  return writeQueue;
 }
 
 export function getActiveAccount(catalog) {
@@ -56,9 +130,112 @@ export function getActiveAccount(catalog) {
   return catalog.accounts.find((a) => a.handle === catalog.activeAccount) || null;
 }
 
+export function getTrackingMap(catalog) {
+  const active = getActiveAccount(catalog);
+  if (active) return active.tracking || {};
+  return catalog.guestTracking || {};
+}
+
+export function getTrackingEntry(catalog, mediaId) {
+  const map = getTrackingMap(catalog);
+  return map[mediaId] || null;
+}
+
+/**
+ * Updates watchlist status, episode/chapter/page progress, star rating, or private note
+ * with automated MAL-style status transitions:
+ * - Logging progress > 0 on an untracked title auto-sets status to 'watching'.
+ * - Reaching progress >= totalUnits (when totalUnits > 0) auto-promotes status to 'completed'.
+ * - Manually selecting 'completed' when totalUnits > 0 snaps progress to totalUnits.
+ * - Dropping progress below totalUnits while 'completed' auto-reverts status to 'watching'.
+ */
+export function updateTrackingEntry(catalog, mediaId, mediaType, patch) {
+  const defaults = FORMAT_UNIT_DEFAULTS[mediaType] || { defaultTotal: 12 };
+  const currentMap = getTrackingMap(catalog);
+  const prev = currentMap[mediaId] || {
+    status: 'none',
+    progress: 0,
+    totalUnits: defaults.defaultTotal,
+    rating: 0,
+    note: '',
+    updatedAt: null
+  };
+
+  let status = patch.status !== undefined ? patch.status : (prev.status || 'none');
+  let totalUnits = patch.totalUnits !== undefined
+    ? Math.max(0, parseInt(patch.totalUnits, 10) || 0)
+    : (typeof prev.totalUnits === 'number' ? prev.totalUnits : defaults.defaultTotal);
+  let progress = patch.progress !== undefined
+    ? Math.max(0, parseInt(patch.progress, 10) || 0)
+    : (prev.progress || 0);
+  const rating = patch.rating !== undefined
+    ? Math.max(0, Math.min(5, parseInt(patch.rating, 10) || 0))
+    : (prev.rating || 0);
+  const note = patch.note !== undefined ? String(patch.note) : (prev.note || '');
+
+  let autoStatusReason = null;
+
+  if (patch.status === 'completed' && totalUnits > 0 && patch.progress === undefined) {
+    progress = totalUnits;
+  }
+
+  if (patch.progress !== undefined || patch.totalUnits !== undefined) {
+    if (totalUnits > 0 && progress > totalUnits) {
+      progress = totalUnits;
+    }
+    if (totalUnits > 0 && progress >= totalUnits && status !== 'completed' && status !== 'dropped') {
+      status = 'completed';
+      autoStatusReason = 'completed';
+    } else if (progress > 0 && (status === 'none' || !status)) {
+      status = 'watching';
+      autoStatusReason = 'watching';
+    } else if (status === 'completed' && totalUnits > 0 && progress < totalUnits) {
+      status = 'watching';
+      autoStatusReason = 'watching';
+    }
+  }
+
+  const nextMap = { ...currentMap };
+  const isEmpty = status === 'none' && progress === 0 && rating === 0 && !note.trim();
+  if (isEmpty) {
+    delete nextMap[mediaId];
+  } else {
+    nextMap[mediaId] = {
+      status,
+      progress,
+      totalUnits,
+      rating,
+      note,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  const active = getActiveAccount(catalog);
+  let updated;
+  if (active) {
+    updated = {
+      ...catalog,
+      accounts: catalog.accounts.map((a) =>
+        a.handle === active.handle ? { ...a, tracking: nextMap } : a
+      )
+    };
+  } else {
+    updated = { ...catalog, guestTracking: nextMap };
+  }
+
+  saveCatalog(updated);
+  return { catalog: updated, entry: nextMap[mediaId] || null, autoStatusReason };
+}
+
 export function signOut(catalog) {
   const updated = { ...catalog, activeAccount: null };
   saveCatalog(updated);
+  return updated;
+}
+
+export async function signOutAsync(catalog) {
+  const updated = { ...catalog, activeAccount: null };
+  await saveCatalog(updated);
   return updated;
 }
 
@@ -72,7 +249,7 @@ export async function authenticateAccount(catalog, handle, password) {
   if (!valid) throw new Error('Incorrect password.');
 
   const updated = { ...catalog, activeAccount: account.handle };
-  saveCatalog(updated);
+  await saveCatalog(updated);
   return updated;
 }
 
@@ -93,6 +270,7 @@ export async function registerAccount(catalog, { handle, displayName, password, 
     protected: false,
     passwordHash,
     honesty: { accurate: 0, disputed: 0 },
+    tracking: {},
     settings
   };
   const updated = {
@@ -100,7 +278,7 @@ export async function registerAccount(catalog, { handle, displayName, password, 
     activeAccount: cleanHandle,
     accounts: [...catalog.accounts, account]
   };
-  saveCatalog(updated);
+  await saveCatalog(updated);
   return updated;
 }
 

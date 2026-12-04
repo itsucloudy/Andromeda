@@ -2,11 +2,14 @@ import {
   CATEGORIES,
   DEFAULT_SETTINGS,
   EXCLUDE_PRESETS,
+  FORMAT_UNIT_DEFAULTS,
   MEDIA_TYPES,
   SENSITIVITY_TAGS,
-  SEVERITY_LEVELS
+  SEVERITY_LEVELS,
+  WATCH_STATUSES
 } from './constants.js';
-import { getCommunityStats, getHonestyStats } from './aggregator.js';
+import { getCommunityStats, getHonestyStats, getStarStats, getTrustedLeaderboard } from './aggregator.js';
+import { getTrackingMap } from './storage.js';
 import { ageLabel, formatLabel, getLanguage, groupLabel, severityLabel, t, tagLabel } from './i18n.js';
 
 let toastTimer = null;
@@ -29,6 +32,22 @@ export function escapeHtml(str) {
 
 function isOwnerAccount(account) {
   return Boolean(account && (account.role === 'owner' || account.protected || account.handle === 'Creator/Owner'));
+}
+
+export function statusLabel(status) {
+  const map = {
+    watching: 'statusWatching',
+    completed: 'statusCompleted',
+    'on-hold': 'statusOnHold',
+    dropped: 'statusDropped',
+    none: 'statusNone'
+  };
+  return t(map[status] || 'statusNone');
+}
+
+export function unitLabelForFormat(mediaType) {
+  const def = FORMAT_UNIT_DEFAULTS[mediaType] || { unitKey: 'unitEpisodes', defaultTotal: 12 };
+  return t(def.unitKey);
 }
 
 export function normalizeSummaryMap(summary) {
@@ -97,16 +116,42 @@ function renderHonestyBadge(account) {
   return `<span class="badge ${cls}">${escapeHtml(text)}</span>`;
 }
 
+function renderStarControl(mediaId, currentRating, compact = false) {
+  return `
+    <div class="star-picker ${compact ? 'is-compact' : ''}" role="group" aria-label="${escapeHtml(t('starRatingHeading'))}">
+      ${[1, 2, 3, 4, 5].map((star) => `
+        <button
+          type="button"
+          class="star-btn ${star <= currentRating ? 'is-filled' : ''}"
+          data-rate-star="${star}"
+          data-media-id="${escapeHtml(mediaId)}"
+          aria-label="${star} / 5"
+          title="${star} / 5"
+        >★</button>
+      `).join('')}
+    </div>
+  `;
+}
+
 export function renderHeroMetrics(catalog) {
   const stats = getCommunityStats(catalog);
-  document.getElementById('stat-titles').textContent = stats.titles;
-  document.getElementById('stat-reports').textContent = stats.reports;
-  document.getElementById('stat-honesty').textContent = stats.avgHonesty;
+  const trackingMap = getTrackingMap(catalog);
+  const trackedCount = Object.values(trackingMap).filter((e) => e.status && e.status !== 'none').length;
+
+  const titlesEl = document.getElementById('stat-titles');
+  const reportsEl = document.getElementById('stat-reports');
+  const honestyEl = document.getElementById('stat-honesty');
+  const trackedEl = document.getElementById('stat-tracked');
+
+  if (titlesEl) titlesEl.textContent = stats.titles;
+  if (reportsEl) reportsEl.textContent = stats.reports;
+  if (honestyEl) honestyEl.textContent = stats.avgHonesty;
+  if (trackedEl) trackedEl.textContent = trackedCount;
 }
 
 export function renderLangToggle() {
-  const btn = document.getElementById('btn-lang-toggle');
-  if (btn) btn.textContent = getLanguage() === 'ar' ? 'English' : 'العربية';
+  const select = document.getElementById('lang-select');
+  if (select) select.value = getLanguage();
 }
 
 export function renderAccountButton(account) {
@@ -220,112 +265,379 @@ export function updateExcludeTagOptions(allItems, selectedValue) {
   }
 }
 
-export function renderCatalog(items, totalCount, viewMode, summaryLangPrefs = {}) {
+function renderCardHtml(item, preferredLang, trackingEntry, starStats) {
+  const typeLabel = formatLabel(item.mediaType);
+  const cats = item.aggregated.categories;
+  const tagsHtml = item.aggregated.tags.length
+    ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
+    : '<span class="muted">—</span>';
+
+  const status = trackingEntry?.status && trackingEntry.status !== 'none' ? trackingEntry.status : null;
+  const statusPill = status
+    ? `<span class="badge status-badge status-${escapeHtml(status)}">${escapeHtml(statusLabel(status))}</span>`
+    : '';
+  const starBadge = starStats?.avg
+    ? `<span class="star-pill" title="${escapeHtml(t('communityRating'))}">★ ${starStats.avg}</span>`
+    : '';
+
+  return `
+    <article class="media-card" data-card-id="${escapeHtml(item.id)}">
+      <div class="card-head">
+        <div>
+          <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
+            ${escapeHtml(item.title)}
+          </button>
+          <div class="card-meta-row">
+            <span>${escapeHtml(typeLabel)}</span>
+            <span>·</span>
+            <span>${escapeHtml(item.year)}</span>
+            <span>·</span>
+            <span>${item.aggregated.submissionCount} ${escapeHtml(t('colReports'))}</span>
+            ${starBadge}
+          </div>
+        </div>
+        <div class="card-head-badges">
+          ${statusPill}
+          <span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span>
+        </div>
+      </div>
+      ${renderSummaryBlock(item, preferredLang)}
+      <div class="card-cats">
+        ${CATEGORIES.map((c) => {
+          const agg = cats[c.key];
+          const countText = formatCount(agg.avgCount, agg.hasApproximate);
+          return `
+            <div class="card-cat-cell">
+              <span class="card-cat-label">${escapeHtml(t(`cat_${c.key}`))}</span>
+              <span class="badge sev-${agg.severity}">${escapeHtml(severityLabel(agg.severity))}</span>
+              ${renderSeverityMeter(agg.severity, agg.severityRank)}
+              ${countText ? `<span class="count-sub">${escapeHtml(countText)}</span>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="card-footer">
+        <div class="tag-list">${tagsHtml}</div>
+        <div class="card-footer-actions">
+          ${!status ? `<button type="button" class="btn btn-ghost btn-sm" data-quick-track="${escapeHtml(item.id)}">${escapeHtml(t('btnAddToList'))}</button>` : ''}
+          <button type="button" class="btn btn-sm" data-open-detail="${escapeHtml(item.id)}">${escapeHtml(t('btnDetails'))}</button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderRowHtml(item, preferredLang, trackingEntry, starStats) {
+  const typeLabel = formatLabel(item.mediaType);
+  const cats = item.aggregated.categories;
+  const { text: summaryText, lang: summaryLang } = resolveSummary(item.summary, preferredLang);
+  const dirAttr = summaryLang === 'ar' ? ' dir="rtl"' : ' dir="ltr"';
+  const tagsHtml = item.aggregated.tags.length
+    ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
+    : '<span class="muted">—</span>';
+
+  const status = trackingEntry?.status && trackingEntry.status !== 'none' ? trackingEntry.status : null;
+  const statusPill = status
+    ? ` <span class="badge status-badge status-${escapeHtml(status)}">${escapeHtml(statusLabel(status))}</span>`
+    : '';
+  const starText = starStats?.avg ? ` <span class="star-pill">★ ${starStats.avg}</span>` : '';
+
+  return `
+    <tr data-row-id="${escapeHtml(item.id)}">
+      <td class="title-cell">
+        <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
+          ${escapeHtml(item.title)}
+        </button>
+        <span class="title-year">${escapeHtml(item.year)}</span>${statusPill}${starText}
+        ${summaryText ? `<div class="title-summary"${dirAttr}>${escapeHtml(summaryText)}</div>` : ''}
+      </td>
+      <td class="type-label">${escapeHtml(typeLabel)}</td>
+      <td><span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span></td>
+      ${CATEGORIES.map((c) => `<td>${renderSeverityCell(cats[c.key])}</td>`).join('')}
+      <td><div class="tag-list">${tagsHtml}</div></td>
+      <td class="reports-cell">${item.aggregated.submissionCount}</td>
+    </tr>
+  `;
+}
+
+function updateLoadMoreBar(shownCount, matchedCount) {
+  const bar = document.getElementById('load-more-bar');
+  const status = document.getElementById('load-more-status');
+  const btn = document.getElementById('btn-load-more');
+  if (!bar) return;
+  const remaining = matchedCount - shownCount;
+  if (remaining <= 0) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  if (status) status.textContent = `${shownCount} / ${matchedCount}`;
+  if (btn) btn.textContent = `+ ${t('btnLoadMore')} (${Math.min(36, remaining)})`;
+}
+
+export function updateCardSummary(item, preferredLang) {
+  const card = document.querySelector(`[data-card-id="${CSS.escape(item.id)}"]`);
+  if (card) {
+    const oldBlock = card.querySelector('.summary-block');
+    if (oldBlock) oldBlock.outerHTML = renderSummaryBlock(item, preferredLang);
+  }
+  const row = document.querySelector(`[data-row-id="${CSS.escape(item.id)}"]`);
+  if (row) {
+    const sumEl = row.querySelector('.title-summary');
+    const { text, lang } = resolveSummary(item.summary, preferredLang);
+    if (sumEl && text) {
+      sumEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      sumEl.textContent = text;
+    }
+  }
+}
+
+export function renderCatalog(slice, matchedCount, totalCount, viewMode, summaryLangPrefs = {}, catalog = null) {
   const tbody = document.getElementById('catalog-body');
   const emptyState = document.getElementById('empty-state');
   const tableContainer = document.getElementById('table-container');
   const cardsContainer = document.getElementById('cards-container');
   const countEl = document.getElementById('results-count');
+  const trackingMap = catalog ? getTrackingMap(catalog) : {};
 
-  countEl.textContent = items.length === totalCount
+  countEl.textContent = matchedCount === totalCount
     ? `${totalCount}`
-    : `${items.length} / ${totalCount}`;
+    : `${matchedCount} / ${totalCount}`;
 
   cardsContainer.hidden = viewMode !== 'cards';
   tableContainer.hidden = viewMode !== 'list';
 
-  if (!items.length) {
+  if (!slice.length) {
     tbody.innerHTML = '';
     cardsContainer.innerHTML = `<p class="empty-state">${escapeHtml(t('emptyState'))}</p>`;
     emptyState.hidden = false;
+    updateLoadMoreBar(0, 0);
     return;
   }
 
   emptyState.hidden = true;
 
-  cardsContainer.innerHTML = items.map((item) => {
-    const typeLabel = formatLabel(item.mediaType);
-    const cats = item.aggregated.categories;
-    const tagsHtml = item.aggregated.tags.length
-      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
-      : '<span class="muted">—</span>';
+  if (viewMode === 'cards') {
+    tbody.innerHTML = '';
+    cardsContainer.innerHTML = slice
+      .map((item) => renderCardHtml(item, summaryLangPrefs[item.id], trackingMap[item.id], catalog ? getStarStats(catalog, item.id) : null))
+      .join('');
+  } else {
+    cardsContainer.innerHTML = '';
+    tbody.innerHTML = slice
+      .map((item) => renderRowHtml(item, summaryLangPrefs[item.id], trackingMap[item.id], catalog ? getStarStats(catalog, item.id) : null))
+      .join('');
+  }
+
+  updateLoadMoreBar(slice.length, matchedCount);
+}
+
+export function appendCatalogItems(slice, shownCount, matchedCount, viewMode, summaryLangPrefs = {}, catalog = null) {
+  if (!slice.length) return;
+  const trackingMap = catalog ? getTrackingMap(catalog) : {};
+  if (viewMode === 'cards') {
+    const cardsContainer = document.getElementById('cards-container');
+    cardsContainer.insertAdjacentHTML(
+      'beforeend',
+      slice
+        .map((item) => renderCardHtml(item, summaryLangPrefs[item.id], trackingMap[item.id], catalog ? getStarStats(catalog, item.id) : null))
+        .join('')
+    );
+  } else {
+    const tbody = document.getElementById('catalog-body');
+    tbody.insertAdjacentHTML(
+      'beforeend',
+      slice
+        .map((item) => renderRowHtml(item, summaryLangPrefs[item.id], trackingMap[item.id], catalog ? getStarStats(catalog, item.id) : null))
+        .join('')
+    );
+  }
+  updateLoadMoreBar(shownCount, matchedCount);
+}
+
+export function renderWatchlistView(catalog, enrichedItems, activeTab = 'all') {
+  const tabsEl = document.getElementById('watchlist-tabs');
+  const listEl = document.getElementById('watchlist-container');
+  if (!tabsEl || !listEl) return;
+
+  const trackingMap = getTrackingMap(catalog);
+  const itemMap = Object.fromEntries(enrichedItems.map((m) => [m.id, m]));
+
+  const trackedRows = Object.entries(trackingMap)
+    .filter(([, entry]) => entry && entry.status && entry.status !== 'none')
+    .map(([mediaId, entry]) => ({ item: itemMap[mediaId], entry }))
+    .filter((row) => Boolean(row.item))
+    .sort((a, b) => (b.entry.updatedAt || '').localeCompare(a.entry.updatedAt || ''));
+
+  const counts = {
+    all: trackedRows.length,
+    watching: trackedRows.filter((r) => r.entry.status === 'watching').length,
+    completed: trackedRows.filter((r) => r.entry.status === 'completed').length,
+    'on-hold': trackedRows.filter((r) => r.entry.status === 'on-hold').length,
+    dropped: trackedRows.filter((r) => r.entry.status === 'dropped').length
+  };
+
+  const tabDefs = [
+    { value: 'all', label: t('watchlistAll') },
+    ...WATCH_STATUSES.map((s) => ({ value: s.value, label: t(s.labelKey) }))
+  ];
+
+  tabsEl.innerHTML = tabDefs.map((tab) => `
+    <button type="button" class="watchlist-tab ${tab.value === activeTab ? 'is-active' : ''}" data-watchlist-tab="${escapeHtml(tab.value)}">
+      <span>${escapeHtml(tab.label)}</span>
+      <span class="tab-count">${counts[tab.value]}</span>
+    </button>
+  `).join('');
+
+  const visible = activeTab === 'all'
+    ? trackedRows
+    : trackedRows.filter((r) => r.entry.status === activeTab);
+
+  if (!visible.length) {
+    listEl.innerHTML = `<p class="empty-state">${escapeHtml(t('watchlistEmpty'))}</p>`;
+    return;
+  }
+
+  listEl.innerHTML = visible.map(({ item, entry }) => {
+    const unit = unitLabelForFormat(item.mediaType);
+    const total = entry.totalUnits || 0;
+    const progress = entry.progress || 0;
+    const pct = total > 0 ? Math.min(100, Math.round((progress / total) * 100)) : 0;
+    const notePreview = entry.note && entry.note.trim()
+      ? `<p class="watchlist-note-preview">"${escapeHtml(entry.note.trim().slice(0, 140))}${entry.note.trim().length > 140 ? '…' : ''}"</p>`
+      : '';
 
     return `
-      <article class="media-card">
-        <div class="card-head">
-          <div>
-            <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
-              ${escapeHtml(item.title)}
-            </button>
-            <div class="card-meta-row">
-              <span>${escapeHtml(typeLabel)}</span>
-              <span>·</span>
-              <span>${escapeHtml(item.year)}</span>
-              <span>·</span>
-              <span>${item.aggregated.submissionCount} ${escapeHtml(t('colReports'))}</span>
-            </div>
+      <article class="watchlist-card status-border-${escapeHtml(entry.status)}" data-wl-id="${escapeHtml(item.id)}">
+        <div class="watchlist-main">
+          <div class="watchlist-title-row">
+            <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button>
+            <span class="muted">${escapeHtml(formatLabel(item.mediaType))} · ${escapeHtml(item.year)}</span>
           </div>
-          <span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span>
+          <div class="progress-track-wrap">
+            <div class="progress-bar"><span class="progress-fill fill-${escapeHtml(entry.status)}" style="width:${pct}%"></span></div>
+            <span class="progress-pct">${total > 0 ? `${pct}%` : '—'}</span>
+          </div>
+          ${notePreview}
         </div>
-        ${renderSummaryBlock(item, summaryLangPrefs[item.id])}
-        <div class="card-cats">
-          ${CATEGORIES.map((c) => {
-            const agg = cats[c.key];
-            const countText = formatCount(agg.avgCount, agg.hasApproximate);
-            return `
-              <div class="card-cat-cell">
-                <span class="card-cat-label">${escapeHtml(t(`cat_${c.key}`))}</span>
-                <span class="badge sev-${agg.severity}">${escapeHtml(severityLabel(agg.severity))}</span>
-                ${renderSeverityMeter(agg.severity, agg.severityRank)}
-                ${countText ? `<span class="count-sub">${escapeHtml(countText)}</span>` : ''}
-              </div>
-            `;
-          }).join('')}
+
+        <div class="watchlist-controls">
+          <select class="wl-status-select" data-wl-status="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('labelStatus'))}">
+            <option value="none">${escapeHtml(t('statusNone'))}</option>
+            ${WATCH_STATUSES.map((s) => `<option value="${s.value}" ${entry.status === s.value ? 'selected' : ''}>${escapeHtml(t(s.labelKey))}</option>`).join('')}
+          </select>
+
+          <div class="progress-stepper">
+            <button type="button" class="btn btn-sm" data-wl-step="-1" data-media-id="${escapeHtml(item.id)}" aria-label="-1">−</button>
+            <span class="progress-readout">${progress}${total > 0 ? ` / ${total}` : ''} ${escapeHtml(unit)}</span>
+            <button type="button" class="btn btn-sm btn-primary" data-wl-step="1" data-media-id="${escapeHtml(item.id)}" aria-label="+1">+1</button>
+          </div>
+
+          ${renderStarControl(item.id, entry.rating || 0, true)}
         </div>
-        <div class="card-footer">
-          <div class="tag-list">${tagsHtml}</div>
-          <button type="button" class="btn btn-sm" data-open-detail="${escapeHtml(item.id)}">${escapeHtml(t('btnDetails'))}</button>
+      </article>
+    `;
+  }).join('');
+}
+
+export function renderLeaderboardView(catalog) {
+  const podiumEl = document.getElementById('leaderboard-podium');
+  const tableWrap = document.getElementById('leaderboard-table-wrap');
+  if (!podiumEl || !tableWrap) return;
+
+  const ranked = getTrustedLeaderboard(catalog);
+
+  if (!ranked.length) {
+    podiumEl.innerHTML = '';
+    tableWrap.innerHTML = `<p class="empty-state">${escapeHtml(t('leaderboardEmpty'))}</p>`;
+    return;
+  }
+
+  const top3 = ranked.slice(0, 3);
+  podiumEl.innerHTML = top3.map((row, idx) => {
+    const rankNum = idx + 1;
+    const isOwner = isOwnerAccount(row.account);
+    const tierClass = rankNum === 1 ? 'podium-gold' : rankNum === 2 ? 'podium-silver' : 'podium-bronze';
+    return `
+      <article class="podium-card ${tierClass}">
+        <div class="podium-rank">#0${rankNum}</div>
+        <div class="podium-identity">
+          <strong>${escapeHtml(isOwner ? t('ownerBadge') : row.account.displayName)}</strong>
+          <span class="muted">@${escapeHtml(row.account.handle)}</span>
+        </div>
+        <div class="podium-badges">
+          ${isOwner ? `<span class="badge owner-badge">${escapeHtml(t('ownerBadge'))}</span>` : ''}
+          ${renderHonestyBadge(row.account)}
+        </div>
+        <div class="podium-stats">
+          <div><span class="muted">${escapeHtml(t('colTrustScore'))}</span><strong>${row.trustScore}</strong></div>
+          <div><span class="muted">${escapeHtml(t('colReports'))}</span><strong>${row.reports}</strong></div>
+          <div><span class="muted">${escapeHtml(t('colRatings'))}</span><strong>${row.ratingsCount}</strong></div>
         </div>
       </article>
     `;
   }).join('');
 
-  tbody.innerHTML = items.map((item) => {
-    const typeLabel = formatLabel(item.mediaType);
-    const cats = item.aggregated.categories;
-    const { text: summaryText, lang: summaryLang } = resolveSummary(item.summary, summaryLangPrefs[item.id]);
-    const dirAttr = summaryLang === 'ar' ? ' dir="rtl"' : ' dir="ltr"';
-    const tagsHtml = item.aggregated.tags.length
-      ? item.aggregated.tags.map((tag) => `<span class="tag-chip">${escapeHtml(tagLabel(tag))}</span>`).join('')
-      : '<span class="muted">—</span>';
-
-    return `
-      <tr>
-        <td class="title-cell">
-          <button type="button" class="title-btn" dir="ltr" data-open-detail="${escapeHtml(item.id)}">
-            ${escapeHtml(item.title)}
-          </button>
-          <span class="title-year">${escapeHtml(item.year)}</span>
-          ${summaryText ? `<div class="title-summary"${dirAttr}>${escapeHtml(summaryText)}</div>` : ''}
-        </td>
-        <td class="type-label">${escapeHtml(typeLabel)}</td>
-        <td><span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span></td>
-        ${CATEGORIES.map((c) => `<td>${renderSeverityCell(cats[c.key])}</td>`).join('')}
-        <td><div class="tag-list">${tagsHtml}</div></td>
-        <td class="reports-cell">${item.aggregated.submissionCount}</td>
-      </tr>
-    `;
-  }).join('');
+  tableWrap.innerHTML = `
+    <table class="catalog-table leaderboard-table">
+      <thead>
+        <tr>
+          <th>${escapeHtml(t('colRank'))}</th>
+          <th>${escapeHtml(t('colAccount'))}</th>
+          <th>${escapeHtml(t('colHonesty'))}</th>
+          <th>${escapeHtml(t('colReports'))}</th>
+          <th>${escapeHtml(t('colRatings'))}</th>
+          <th>${escapeHtml(t('colTracked'))}</th>
+          <th>${escapeHtml(t('colTrustScore'))}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${ranked.map((row, idx) => {
+          const isOwner = isOwnerAccount(row.account);
+          return `
+            <tr>
+              <td class="rank-cell">#${idx + 1}</td>
+              <td>
+                <strong>${escapeHtml(isOwner ? t('ownerBadge') : row.account.displayName)}</strong>
+                <span class="muted"> @${escapeHtml(row.account.handle)}</span>
+                ${isOwner ? ` <span class="badge owner-badge">${escapeHtml(t('ownerBadge'))}</span>` : ''}
+              </td>
+              <td>${renderHonestyBadge(row.account)} <span class="muted">(${row.honesty.accurate}/${row.honesty.total})</span></td>
+              <td>${row.reports}</td>
+              <td>${row.ratingsCount}</td>
+              <td>${row.trackedCount}</td>
+              <td class="trust-score-cell">${row.trustScore}</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
 }
 
-export function renderDetailDialog(item, accounts, activeAccount, preferredLang) {
+export function renderDetailDialog(item, catalog, activeAccount, preferredLang) {
   const dialog = document.getElementById('detail-dialog');
+  const accounts = catalog.accounts || [];
   const typeLabel = formatLabel(item.mediaType);
   const accountMap = Object.fromEntries(accounts.map((a) => [a.handle, a]));
 
+  const trackingMap = getTrackingMap(catalog);
+  const defaults = FORMAT_UNIT_DEFAULTS[item.mediaType] || { defaultTotal: 12 };
+  const entry = trackingMap[item.id] || {
+    status: 'none',
+    progress: 0,
+    totalUnits: defaults.defaultTotal,
+    rating: 0,
+    note: '',
+    updatedAt: null
+  };
+  const starStats = getStarStats(catalog, item.id);
+  const unit = unitLabelForFormat(item.mediaType);
+  const pct = entry.totalUnits > 0 ? Math.min(100, Math.round((entry.progress / entry.totalUnits) * 100)) : 0;
+
   document.getElementById('detail-title').textContent = `${item.title} (${item.year})`;
   document.getElementById('detail-meta').textContent =
-    `${typeLabel} · ${ageLabel(item.ageRating)} · ${item.aggregated.submissionCount} ${t('colReports')}`;
+    `${typeLabel} · ${ageLabel(item.ageRating)} · ${item.aggregated.submissionCount} ${t('colReports')}${starStats.avg ? ` · ★ ${starStats.avg} (${starStats.count})` : ''}`;
   document.getElementById('btn-rate-existing').dataset.mediaId = item.id;
 
   const cats = item.aggregated.categories;
@@ -344,13 +656,13 @@ export function renderDetailDialog(item, accounts, activeAccount, preferredLang)
     const canVote = Boolean(activeHandle && authorAcc && activeHandle !== authorAcc.handle);
 
     const notes = CATEGORIES.map((c) => {
-      const entry = sub.categories?.[c.key];
-      if (!entry) return '';
+      const catEntry = sub.categories?.[c.key];
+      if (!catEntry) return '';
       const parts = [];
-      if (entry.severity) parts.push(severityLabel(entry.severity));
-      const cnt = formatCount(entry.sceneCount, entry.approximate);
+      if (catEntry.severity) parts.push(severityLabel(catEntry.severity));
+      const cnt = formatCount(catEntry.sceneCount, catEntry.approximate);
       if (cnt) parts.push(cnt);
-      if (entry.note) parts.push(escapeHtml(entry.note));
+      if (catEntry.note) parts.push(escapeHtml(catEntry.note));
       if (!parts.length) return '';
       return `<li><strong>${escapeHtml(t(`cat_${c.key}`))}:</strong> ${parts.join(' — ')}</li>`;
     }).filter(Boolean).join('');
@@ -395,6 +707,59 @@ export function renderDetailDialog(item, accounts, activeAccount, preferredLang)
 
   document.getElementById('detail-body').innerHTML = `
     <div class="detail-summary">${renderSummaryBlock(item, preferredLang)}</div>
+
+    <section class="detail-section tracking-panel" data-tracking-media="${escapeHtml(item.id)}">
+      <h3>${escapeHtml(t('trackingHeading'))}</h3>
+      <div class="tracking-grid">
+        <label class="field">
+          <span>${escapeHtml(t('labelStatus'))}</span>
+          <select id="detail-watch-status" data-detail-status="${escapeHtml(item.id)}">
+            <option value="none" ${entry.status === 'none' ? 'selected' : ''}>${escapeHtml(t('statusNone'))}</option>
+            ${WATCH_STATUSES.map((s) => `<option value="${s.value}" ${entry.status === s.value ? 'selected' : ''}>${escapeHtml(t(s.labelKey))}</option>`).join('')}
+          </select>
+        </label>
+
+        <div class="field">
+          <span>${escapeHtml(t('labelProgress'))} (${escapeHtml(unit)})</span>
+          <div class="progress-inputs-row">
+            <button type="button" class="btn btn-sm" data-detail-step="-1" data-media-id="${escapeHtml(item.id)}">−</button>
+            <input type="number" min="0" id="detail-progress-input" value="${entry.progress}" data-detail-progress="${escapeHtml(item.id)}">
+            <span class="muted">/</span>
+            <input type="number" min="0" id="detail-total-input" value="${entry.totalUnits}" data-detail-total="${escapeHtml(item.id)}" title="${escapeHtml(t('labelTotalUnits'))}">
+            <button type="button" class="btn btn-sm btn-primary" data-detail-step="1" data-media-id="${escapeHtml(item.id)}">+1</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>${escapeHtml(t('starRatingHeading'))}</span>
+          <div class="star-summary-row">
+            ${renderStarControl(item.id, entry.rating || 0, false)}
+            <span class="muted star-meta-text">
+              ${entry.rating ? `${t('yourRating')}: ${entry.rating}/5` : t('notRatedYet')}
+              ${starStats.avg ? ` · ${t('communityRating')}: ★ ${starStats.avg} (${starStats.count})` : ''}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-track-wrap detail-progress-wrap">
+        <div class="progress-bar"><span class="progress-fill fill-${escapeHtml(entry.status || 'none')}" style="width:${pct}%"></span></div>
+        <span class="progress-pct">${entry.totalUnits > 0 ? `${pct}%` : '—'}</span>
+      </div>
+
+      <div class="private-notes-box">
+        <div class="private-notes-head">
+          <label for="detail-personal-note"><strong>${escapeHtml(t('personalNotesHeading'))}</strong></label>
+          <span class="badge private-badge">${escapeHtml(t('privateNoteBadge'))}</span>
+        </div>
+        <textarea id="detail-personal-note" rows="3" placeholder="${escapeHtml(t('personalNotesPlaceholder'))}">${escapeHtml(entry.note || '')}</textarea>
+        <div class="private-notes-footer">
+          <span class="muted">${entry.updatedAt ? entry.updatedAt.slice(0, 10) : ''}</span>
+          <button type="button" class="btn btn-primary btn-sm" data-save-note="${escapeHtml(item.id)}">${escapeHtml(t('btnSaveNote'))}</button>
+        </div>
+      </div>
+    </section>
+
     <section class="detail-section">
       <h3>${escapeHtml(t('breakdownHeading'))}</h3>
       <table class="detail-table">
@@ -496,7 +861,7 @@ export function renderAccountDialog(accounts, activeAccount) {
 
   const s = activeAccount?.settings || DEFAULT_SETTINGS;
   document.getElementById('setting-language').value = s.language || 'en';
-  document.getElementById('setting-theme').value = s.theme || 'paper';
+  document.getElementById('setting-theme').value = s.theme || 'ink';
   document.getElementById('setting-default-group').value = s.defaults?.group || 'all';
   document.getElementById('setting-default-age').value = s.defaults?.maxAge || 'all';
   document.getElementById('setting-default-category').value = s.defaults?.category || 'none';

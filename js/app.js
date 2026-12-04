@@ -1,3 +1,4 @@
+import { initSkeinCanvas } from './skein.js';
 import { CATEGORIES, DEFAULT_SETTINGS, MEDIA_TYPE_MAP } from './constants.js';
 import {
   addMediaItem,
@@ -5,14 +6,18 @@ import {
   castHonestyVote,
   deleteAccount,
   getActiveAccount,
+  getTrackingEntry,
+  getTrackingMap,
   loadCatalog,
   signOut,
-  updateAccountSettings
+  updateAccountSettings,
+  updateTrackingEntry
 } from './storage.js';
 import { aggregateMedia } from './aggregator.js';
-import { filterCatalog } from './filters.js';
-import { getLanguage, setLanguage, t } from './i18n.js';
+import { buildSearchBlob, filterCatalog } from './filters.js';
+import { setLanguage, t } from './i18n.js';
 import {
+  appendCatalogItems,
   openSubmitDialog,
   populateStaticControls,
   renderAccountButton,
@@ -21,16 +26,26 @@ import {
   renderDetailDialog,
   renderHeroMetrics,
   renderLangToggle,
+  renderLeaderboardView,
+  renderWatchlistView,
   showToast,
+  updateCardSummary,
   updateExcludeTagOptions,
   updateTypeFilterOptions
 } from './ui.js';
 
-let catalog = { schemaVersion: 3, activeAccount: null, accounts: [], media: [] };
+const PAGE_SIZE = 36;
+
+let catalog = { schemaVersion: 8, activeAccount: null, accounts: [], guestTracking: {}, media: [] };
 let enrichedItems = [];
+let filteredItems = [];
+let renderedCount = 0;
+let activeSection = 'landing';
+let activeWatchlistTab = 'all';
 let viewMode = 'cards';
 let deleteArmed = false;
 let deleteTimer = null;
+let searchDebounceTimer = null;
 const summaryLangPrefs = {};
 
 const filters = {
@@ -40,7 +55,8 @@ const filters = {
   maxAge: 'all',
   category: 'none',
   maxSeverity: 'low',
-  excludeTag: 'none'
+  excludeTag: 'none',
+  watchStatus: 'all'
 };
 
 function slugify(text) {
@@ -59,6 +75,29 @@ function disarmDelete() {
   }
 }
 
+function setActiveSection(section) {
+  activeSection = section;
+  const sections = ['landing', 'home', 'watchlist', 'leaderboard'];
+  for (const s of sections) {
+    const el = document.getElementById(`${s}-view`);
+    if (el) el.hidden = s !== section;
+  }
+  document.querySelectorAll('.primary-nav [data-section]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.section === section);
+  });
+
+  if (section === 'home') {
+    renderFilteredView(true);
+  } else if (section === 'watchlist') {
+    renderWatchlistView(catalog, enrichedItems, activeWatchlistTab);
+  } else if (section === 'leaderboard') {
+    renderLeaderboardView(catalog);
+  } else {
+    renderHeroMetrics(catalog);
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
 function syncQuickPills() {
   document.querySelectorAll('[data-quick]').forEach((btn) => {
     const q = btn.dataset.quick;
@@ -72,7 +111,7 @@ function syncQuickPills() {
 }
 
 function syncFilterControls() {
-  document.querySelectorAll('.nav-tab').forEach((tab) =>
+  document.querySelectorAll('.group-tabs .nav-tab').forEach((tab) =>
     tab.classList.toggle('is-active', tab.dataset.group === filters.group)
   );
   updateTypeFilterOptions(filters.group, filters.type);
@@ -85,6 +124,8 @@ function syncFilterControls() {
   sevSelect.disabled = filters.category === 'none';
 
   document.getElementById('filter-exclude-tag').value = filters.excludeTag;
+  const wsSelect = document.getElementById('filter-watch-status');
+  if (wsSelect) wsSelect.value = filters.watchStatus;
   syncQuickPills();
 }
 
@@ -101,7 +142,7 @@ function applyAccountEnvironment(applyDefaults = true) {
   const settings = account?.settings || DEFAULT_SETTINGS;
   const lang = account ? (settings.language || 'en') : getGuestLang();
 
-  document.documentElement.dataset.theme = settings.theme || 'paper';
+  document.documentElement.dataset.theme = settings.theme || 'sky';
   setLanguage(lang);
   populateStaticControls();
   renderLangToggle();
@@ -115,20 +156,83 @@ function applyAccountEnvironment(applyDefaults = true) {
       maxAge: settings.defaults?.maxAge || 'all',
       category: settings.defaults?.category || 'none',
       maxSeverity: settings.defaults?.maxSeverity || 'low',
-      excludeTag: settings.defaults?.excludeTag || 'none'
+      excludeTag: settings.defaults?.excludeTag || 'none',
+      watchStatus: 'all'
     });
   }
   syncFilterControls();
 }
 
-function refreshView() {
-  enrichedItems = catalog.media.map(aggregateMedia);
+function rebuildEnriched() {
+  enrichedItems = catalog.media.map((raw) => {
+    const agg = aggregateMedia(raw);
+    agg._searchBlob = buildSearchBlob(agg);
+    return agg;
+  });
   updateExcludeTagOptions(enrichedItems, filters.excludeTag);
   renderHeroMetrics(catalog);
   renderAccountButton(getActiveAccount(catalog));
+}
+
+function renderFilteredView(resetPage = true) {
   syncQuickPills();
-  const visible = filterCatalog(enrichedItems, filters);
-  renderCatalog(visible, enrichedItems.length, viewMode, summaryLangPrefs);
+  filteredItems = filterCatalog(enrichedItems, filters, getTrackingMap(catalog));
+  renderedCount = resetPage
+    ? Math.min(PAGE_SIZE, filteredItems.length)
+    : Math.min(Math.max(renderedCount, PAGE_SIZE), filteredItems.length);
+  renderCatalog(
+    filteredItems.slice(0, renderedCount),
+    filteredItems.length,
+    enrichedItems.length,
+    viewMode,
+    summaryLangPrefs,
+    catalog
+  );
+}
+
+function renderActiveView(resetPage = false) {
+  renderHeroMetrics(catalog);
+  if (activeSection === 'home') {
+    renderFilteredView(resetPage);
+  } else if (activeSection === 'watchlist') {
+    renderWatchlistView(catalog, enrichedItems, activeWatchlistTab);
+  } else if (activeSection === 'leaderboard') {
+    renderLeaderboardView(catalog);
+  }
+}
+
+function loadMoreItems() {
+  if (renderedCount >= filteredItems.length) return;
+  const nextEnd = Math.min(renderedCount + PAGE_SIZE, filteredItems.length);
+  const slice = filteredItems.slice(renderedCount, nextEnd);
+  renderedCount = nextEnd;
+  appendCatalogItems(slice, renderedCount, filteredItems.length, viewMode, summaryLangPrefs, catalog);
+}
+
+function refreshAll(resetPage = false) {
+  rebuildEnriched();
+  renderActiveView(resetPage);
+}
+
+function applyTrackingPatch(mediaId, patch, toastOverride = null, reopenDetail = false) {
+  const item = enrichedItems.find((m) => m.id === mediaId);
+  if (!item) return;
+
+  const { catalog: nextCatalog, autoStatusReason } = updateTrackingEntry(catalog, mediaId, item.mediaType, patch);
+  catalog = nextCatalog;
+  renderActiveView(false);
+
+  if (reopenDetail) {
+    renderDetailDialog(item, catalog, getActiveAccount(catalog), summaryLangPrefs[item.id]);
+  }
+
+  if (autoStatusReason === 'completed') {
+    showToast(t('toastAutoCompleted'));
+  } else if (autoStatusReason === 'watching') {
+    showToast(t('toastAutoWatching'));
+  } else if (toastOverride) {
+    showToast(toastOverride);
+  }
 }
 
 function readSubmissionFromForm() {
@@ -172,19 +276,61 @@ function readSubmissionFromForm() {
 
 function readSummaryMapFromForm() {
   const summary = {};
-  const en = document.getElementById('input-summary-en').value.trim();
-  const ar = document.getElementById('input-summary-ar').value.trim();
+  for (const code of ['en', 'ar', 'fr', 'es', 'tr', 'ja']) {
+    const el = document.getElementById(`input-summary-${code}`);
+    const val = el ? el.value.trim() : '';
+    if (val) summary[code] = val;
+  }
   const extraCode = document.getElementById('input-summary-extra-lang').value.trim().toLowerCase();
   const extraText = document.getElementById('input-summary-extra-text').value.trim();
-  if (en) summary.en = en;
-  if (ar) summary.ar = ar;
   if (extraCode && extraText) summary[extraCode] = extraText;
   return summary;
 }
 
 function bindEvents() {
-  document.getElementById('btn-lang-toggle').addEventListener('click', () => {
-    const nextLang = getLanguage() === 'ar' ? 'en' : 'ar';
+  document.getElementById('btn-brand-landing').addEventListener('click', () => {
+    setActiveSection('landing');
+  });
+
+  document.querySelector('.primary-nav').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-section]');
+    if (!btn) return;
+    setActiveSection(btn.dataset.section);
+  });
+
+  document.getElementById('btn-landing-explore').addEventListener('click', () => {
+    filters.search = '';
+    filters.group = 'all';
+    filters.type = 'all';
+    syncFilterControls();
+    setActiveSection('home');
+  });
+
+  document.getElementById('landing-search-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = document.getElementById('landing-search-input').value.trim();
+    filters.search = q;
+    syncFilterControls();
+    setActiveSection('home');
+  });
+
+  document.addEventListener('click', (e) => {
+    const jumpSection = e.target.closest('[data-jump-section]');
+    if (jumpSection) {
+      setActiveSection(jumpSection.dataset.jumpSection);
+      return;
+    }
+    const jumpGroup = e.target.closest('[data-jump-group]');
+    if (jumpGroup) {
+      filters.group = jumpGroup.dataset.jumpGroup;
+      filters.type = 'all';
+      syncFilterControls();
+      setActiveSection('home');
+    }
+  });
+
+  document.getElementById('lang-select').addEventListener('change', (e) => {
+    const nextLang = e.target.value;
     for (const k of Object.keys(summaryLangPrefs)) delete summaryLangPrefs[k];
     const active = getActiveAccount(catalog);
     if (active) {
@@ -194,16 +340,17 @@ function bindEvents() {
       setGuestLang(nextLang);
     }
     applyAccountEnvironment(false);
-    refreshView();
+    updateExcludeTagOptions(enrichedItems, filters.excludeTag);
+    renderActiveView(false);
   });
 
-  document.querySelector('.nav-tabs').addEventListener('click', (e) => {
+  document.querySelector('.group-tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('.nav-tab');
     if (!tab) return;
     filters.group = tab.dataset.group;
     filters.type = 'all';
     syncFilterControls();
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.getElementById('quick-pills').addEventListener('click', (e) => {
@@ -222,7 +369,7 @@ function bindEvents() {
       filters.excludeTag = filters.excludeTag === 'preset:christian-all' ? 'none' : 'preset:christian-all';
     }
     syncFilterControls();
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.querySelector('.view-toggle').addEventListener('click', (e) => {
@@ -230,43 +377,49 @@ function bindEvents() {
     if (!btn) return;
     viewMode = btn.dataset.view;
     document.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('is-active', b === btn));
-    refreshView();
+    renderFilteredView(false);
   });
 
   document.getElementById('filter-search').addEventListener('input', (e) => {
     filters.search = e.target.value;
-    refreshView();
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => renderFilteredView(true), 140);
   });
 
   document.getElementById('filter-type').addEventListener('change', (e) => {
     filters.type = e.target.value;
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.getElementById('filter-age').addEventListener('change', (e) => {
     filters.maxAge = e.target.value;
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.getElementById('filter-category').addEventListener('change', (e) => {
     filters.category = e.target.value;
     document.getElementById('filter-max-severity').disabled = filters.category === 'none';
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.getElementById('filter-max-severity').addEventListener('change', (e) => {
     filters.maxSeverity = e.target.value;
-    refreshView();
+    renderFilteredView(true);
   });
 
   document.getElementById('filter-exclude-tag').addEventListener('change', (e) => {
     filters.excludeTag = e.target.value;
-    refreshView();
+    renderFilteredView(true);
+  });
+
+  document.getElementById('filter-watch-status').addEventListener('change', (e) => {
+    filters.watchStatus = e.target.value;
+    renderFilteredView(true);
   });
 
   document.getElementById('btn-apply-defaults').addEventListener('click', () => {
     applyAccountEnvironment(true);
-    refreshView();
+    renderFilteredView(true);
     showToast(t('toastSettings'));
   });
 
@@ -278,34 +431,115 @@ function bindEvents() {
       maxAge: 'all',
       category: 'none',
       maxSeverity: 'low',
-      excludeTag: 'none'
+      excludeTag: 'none',
+      watchStatus: 'all'
     });
     syncFilterControls();
-    refreshView();
+    renderFilteredView(true);
   });
 
+  document.getElementById('btn-load-more').addEventListener('click', loadMoreItems);
+
+  // Catalog cards & table interactions
   for (const containerId of ['catalog-body', 'cards-container']) {
     document.getElementById(containerId).addEventListener('click', (e) => {
+      const quickTrack = e.target.closest('[data-quick-track]');
+      if (quickTrack) {
+        applyTrackingPatch(quickTrack.dataset.quickTrack, { status: 'watching' }, t('toastTrackingUpdated'), false);
+        return;
+      }
       const langBtn = e.target.closest('[data-summary-lang]');
       if (langBtn) {
-        summaryLangPrefs[langBtn.dataset.summaryItem] = langBtn.dataset.summaryLang;
-        refreshView();
+        const itemId = langBtn.dataset.summaryItem;
+        const lang = langBtn.dataset.summaryLang;
+        summaryLangPrefs[itemId] = lang;
+        const item = enrichedItems.find((m) => m.id === itemId);
+        if (item) updateCardSummary(item, lang);
         return;
       }
       const btn = e.target.closest('[data-open-detail]');
       if (!btn) return;
       const item = enrichedItems.find((m) => m.id === btn.dataset.openDetail);
-      if (item) renderDetailDialog(item, catalog.accounts, getActiveAccount(catalog), summaryLangPrefs[item.id]);
+      if (item) renderDetailDialog(item, catalog, getActiveAccount(catalog), summaryLangPrefs[item.id]);
     });
   }
 
-  document.getElementById('detail-body').addEventListener('click', (e) => {
+  // Watchlist tabs & inline controls
+  document.getElementById('watchlist-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-watchlist-tab]');
+    if (!tab) return;
+    activeWatchlistTab = tab.dataset.watchlistTab;
+    renderWatchlistView(catalog, enrichedItems, activeWatchlistTab);
+  });
+
+  document.getElementById('watchlist-container').addEventListener('click', (e) => {
+    const stepBtn = e.target.closest('[data-wl-step]');
+    if (stepBtn) {
+      const mediaId = stepBtn.dataset.mediaId;
+      const delta = parseInt(stepBtn.dataset.wlStep, 10);
+      const cur = getTrackingEntry(catalog, mediaId)?.progress || 0;
+      applyTrackingPatch(mediaId, { progress: Math.max(0, cur + delta) }, null, false);
+      return;
+    }
+    const starBtn = e.target.closest('[data-rate-star]');
+    if (starBtn) {
+      const mediaId = starBtn.dataset.mediaId;
+      const clicked = parseInt(starBtn.dataset.rateStar, 10);
+      const cur = getTrackingEntry(catalog, mediaId)?.rating || 0;
+      applyTrackingPatch(mediaId, { rating: cur === clicked ? 0 : clicked }, t('toastRatingSaved'), false);
+      return;
+    }
+    const openBtn = e.target.closest('[data-open-detail]');
+    if (openBtn) {
+      const item = enrichedItems.find((m) => m.id === openBtn.dataset.openDetail);
+      if (item) renderDetailDialog(item, catalog, getActiveAccount(catalog), summaryLangPrefs[item.id]);
+    }
+  });
+
+  document.getElementById('watchlist-container').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-wl-status]');
+    if (!sel) return;
+    applyTrackingPatch(sel.dataset.wlStatus, { status: sel.value }, t('toastTrackingUpdated'), false);
+  });
+
+  // Detail dialog interactions (tracking, progress, stars, private notes, summary lang, honesty votes)
+  const detailBody = document.getElementById('detail-body');
+
+  detailBody.addEventListener('click', (e) => {
+    const stepBtn = e.target.closest('[data-detail-step]');
+    if (stepBtn) {
+      const mediaId = stepBtn.dataset.mediaId;
+      const delta = parseInt(stepBtn.dataset.detailStep, 10);
+      const cur = parseInt(document.getElementById('detail-progress-input')?.value, 10) || 0;
+      const total = parseInt(document.getElementById('detail-total-input')?.value, 10) || 0;
+      applyTrackingPatch(mediaId, { progress: Math.max(0, cur + delta), totalUnits: total }, null, true);
+      return;
+    }
+    const starBtn = e.target.closest('[data-rate-star]');
+    if (starBtn) {
+      const mediaId = starBtn.dataset.mediaId;
+      const clicked = parseInt(starBtn.dataset.rateStar, 10);
+      const cur = getTrackingEntry(catalog, mediaId)?.rating || 0;
+      applyTrackingPatch(mediaId, { rating: cur === clicked ? 0 : clicked }, t('toastRatingSaved'), true);
+      return;
+    }
+    const saveNoteBtn = e.target.closest('[data-save-note]');
+    if (saveNoteBtn) {
+      const mediaId = saveNoteBtn.dataset.saveNote;
+      const note = document.getElementById('detail-personal-note')?.value || '';
+      applyTrackingPatch(mediaId, { note }, t('toastNoteSaved'), true);
+      return;
+    }
     const langBtn = e.target.closest('[data-summary-lang]');
     if (langBtn) {
-      summaryLangPrefs[langBtn.dataset.summaryItem] = langBtn.dataset.summaryLang;
-      const item = enrichedItems.find((m) => m.id === langBtn.dataset.summaryItem);
-      if (item) renderDetailDialog(item, catalog.accounts, getActiveAccount(catalog), summaryLangPrefs[item.id]);
-      refreshView();
+      const itemId = langBtn.dataset.summaryItem;
+      const lang = langBtn.dataset.summaryLang;
+      summaryLangPrefs[itemId] = lang;
+      const item = enrichedItems.find((m) => m.id === itemId);
+      if (item) {
+        renderDetailDialog(item, catalog, getActiveAccount(catalog), lang);
+        updateCardSummary(item, lang);
+      }
       return;
     }
     const btn = e.target.closest('[data-vote]');
@@ -314,9 +548,30 @@ function bindEvents() {
     if (!active) return;
 
     catalog = castHonestyVote(catalog, btn.dataset.mediaId, btn.dataset.subId, active.handle, btn.dataset.vote);
-    refreshView();
+    refreshAll(false);
     const updated = enrichedItems.find((m) => m.id === btn.dataset.mediaId);
-    if (updated) renderDetailDialog(updated, catalog.accounts, getActiveAccount(catalog), summaryLangPrefs[updated.id]);
+    if (updated) renderDetailDialog(updated, catalog, getActiveAccount(catalog), summaryLangPrefs[updated.id]);
+  });
+
+  detailBody.addEventListener('change', (e) => {
+    const statusSel = e.target.closest('[data-detail-status]');
+    if (statusSel) {
+      applyTrackingPatch(statusSel.dataset.detailStatus, { status: statusSel.value }, t('toastTrackingUpdated'), true);
+      return;
+    }
+    const progInput = e.target.closest('[data-detail-progress]');
+    if (progInput) {
+      const mediaId = progInput.dataset.detailProgress;
+      const total = parseInt(document.getElementById('detail-total-input')?.value, 10) || 0;
+      applyTrackingPatch(mediaId, { progress: parseInt(progInput.value, 10) || 0, totalUnits: total }, null, true);
+      return;
+    }
+    const totalInput = e.target.closest('[data-detail-total]');
+    if (totalInput) {
+      const mediaId = totalInput.dataset.detailTotal;
+      const progress = parseInt(document.getElementById('detail-progress-input')?.value, 10) || 0;
+      applyTrackingPatch(mediaId, { progress, totalUnits: parseInt(totalInput.value, 10) || 0 }, null, true);
+    }
   });
 
   document.getElementById('btn-open-new-title').addEventListener('click', () => {
@@ -337,7 +592,7 @@ function bindEvents() {
     disarmDelete();
     catalog = signOut(catalog);
     applyAccountEnvironment(true);
-    refreshView();
+    refreshAll(true);
     document.getElementById('account-dialog').close();
     showToast(t('toastSignedOut'));
   });
@@ -357,7 +612,7 @@ function bindEvents() {
     disarmDelete();
     catalog = deleteAccount(catalog, active.handle);
     applyAccountEnvironment(true);
-    refreshView();
+    refreshAll(true);
     document.getElementById('account-dialog').close();
     showToast(t('toastAccountDeleted'));
   });
@@ -382,7 +637,7 @@ function bindEvents() {
     for (const k of Object.keys(summaryLangPrefs)) delete summaryLangPrefs[k];
     catalog = updateAccountSettings(catalog, active.handle, settings);
     applyAccountEnvironment(true);
-    refreshView();
+    refreshAll(true);
     document.getElementById('account-dialog').close();
     showToast(t('toastSettings'));
   });
@@ -415,10 +670,10 @@ function bindEvents() {
     const targetId = document.getElementById('form-target-id').value;
     if (targetId) {
       catalog = addSubmission(catalog, targetId, submission);
-      refreshView();
+      refreshAll(false);
       document.getElementById('submit-dialog').close();
       const updated = enrichedItems.find((m) => m.id === targetId);
-      if (updated) renderDetailDialog(updated, catalog.accounts, getActiveAccount(catalog), summaryLangPrefs[updated.id]);
+      if (updated) renderDetailDialog(updated, catalog, getActiveAccount(catalog), summaryLangPrefs[updated.id]);
       showToast(t('toastSaved'));
       return;
     }
@@ -428,6 +683,10 @@ function bindEvents() {
     const mediaType = document.getElementById('input-media-type').value;
     const ageRating = document.getElementById('input-age-rating').value;
     const summary = readSummaryMapFromForm();
+    if (!summary.en) {
+      showToast('English description is required.');
+      return;
+    }
 
     let id = `${slugify(title)}-${year}`;
     if (catalog.media.some((m) => m.id === id)) id = `${id}-${Date.now().toString(36)}`;
@@ -443,24 +702,25 @@ function bindEvents() {
       submissions: [submission]
     });
 
-    refreshView();
+    refreshAll(true);
     document.getElementById('submit-dialog').close();
     showToast(t('toastSaved'));
   });
 }
 
 async function init() {
+  initSkeinCanvas('skein-canvas');
   populateStaticControls();
   updateTypeFilterOptions('all', 'all');
   bindEvents();
 
   try {
     catalog = await loadCatalog();
-    enrichedItems = catalog.media.map(aggregateMedia);
-    updateExcludeTagOptions(enrichedItems, 'none');
     applyAccountEnvironment(true);
-    refreshView();
+    rebuildEnriched();
+    setActiveSection('landing');
   } catch (err) {
+    setActiveSection('home');
     document.getElementById('empty-state').hidden = false;
     document.getElementById('empty-state').textContent =
       `Could not load Andromeda catalog (${err.message}).`;

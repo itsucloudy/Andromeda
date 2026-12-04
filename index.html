@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="paper">
+<html lang="en" dir="ltr" data-theme="sky">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,33 +8,48 @@
   <meta property="og:title" content="Andromeda — Community Media Content Advisory">
   <meta property="og:description" content="Check severity ratings, scene counts, and cultural or religious advisories before you watch, play, or read.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#f6f4ef">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a017' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(-28 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d4a017' stroke='none'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1c53a3">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a017' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(-28 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d4a017' stroke='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <canvas id="skein-canvas" class="sky-canvas" aria-hidden="true"></canvas>
+
   <header class="topbar">
+    <div class="scroll-altitude-track" aria-hidden="true">
+      <div id="scroll-altitude-fill" class="scroll-altitude-fill"></div>
+    </div>
     <div class="container topbar-inner">
-      <div class="brand">
+      <button type="button" id="btn-brand-landing" class="brand brand-btn" aria-label="Andromeda">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <circle cx="12" cy="12" r="9"/>
           <ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-28 12 12)"/>
           <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/>
         </svg>
         <span class="brand-name" data-i18n="brandName">Andromeda</span>
-        <span class="brand-tag" data-i18n="brandTag">Advisory Index</span>
-      </div>
+        <span class="brand-tag"><span class="status-dot" aria-hidden="true"></span><span data-i18n="brandTag">Advisory Index</span></span>
+      </button>
 
-      <nav class="nav-tabs" aria-label="Media groups">
-        <button type="button" class="nav-tab is-active" data-group="all" data-i18n="tabAll">All Media</button>
-        <button type="button" class="nav-tab" data-group="visual" data-i18n="tabVisual">Visual</button>
-        <button type="button" class="nav-tab" data-group="interactive" data-i18n="tabInteractive">Interactive</button>
-        <button type="button" class="nav-tab" data-group="written" data-i18n="tabWritten">Written</button>
+      <nav class="nav-tabs primary-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-tab nav-home-btn" data-section="home" data-i18n="navHome">Home</button>
+        <button type="button" class="nav-tab" data-section="watchlist" data-i18n="navWatchlist">My List</button>
+        <button type="button" class="nav-tab" data-section="leaderboard" data-i18n="navLeaderboard">Trusted</button>
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" id="btn-lang-toggle" class="btn btn-sm">العربية</button>
+        <span class="altitude-pill" aria-hidden="true">
+          <span data-i18n="altitudeLabel">ALT</span>
+          <strong id="altitude-value">36,000</strong>
+        </span>
+        <select id="lang-select" class="btn btn-sm" aria-label="Language">
+          <option value="en">English</option>
+          <option value="ar">العربية</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="tr">Türkçe</option>
+          <option value="ja">日本語</option>
+        </select>
         <button type="button" id="btn-open-account" class="btn"></button>
         <a href="auth.html" id="link-auth-login" class="btn" data-i18n="authTabLogin" hidden>Log In</a>
         <a href="auth.html?mode=signup" id="link-auth-signup" class="btn btn-ghost" data-i18n="authTabSignup" hidden>Sign Up</a>
@@ -43,135 +58,245 @@
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="hero-grid">
-        <div>
-          <h1 class="hero-headline" data-i18n="heroHeadline">Know what is inside before you watch, play, or read.</h1>
-          <p class="hero-lead" data-i18n="heroLead">Community-verified severity tiers, scene counts, and religious or cultural advisories—backed by transparent contributor honesty rates.</p>
+  <main class="site-main">
+    <!-- 1. Minimalist Atmospheric Landing View -->
+    <section id="landing-view" class="hero landing-hero">
+      <div class="container landing-container">
+        <span class="eyebrow eyebrow-sky" data-i18n="heroEyebrow">01 / Community Media Advisory</span>
+        <h1 class="hero-headline landing-headline" data-i18n="heroHeadline">Know what is inside before you watch, play, or read.</h1>
+        <p class="hero-lead landing-lead" data-i18n="heroLead">Community-verified severity tiers, scene counts, and religious or cultural advisories backed by transparent contributor honesty rates.</p>
+
+        <form id="landing-search-form" class="landing-search-form">
+          <div class="search-shell landing-search-shell">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="landing-search-input" data-i18n-placeholder="searchPlaceholder" placeholder="Search title, format, summary, or sensitivity tag...">
+            <button type="submit" class="btn btn-primary btn-sm landing-search-submit" data-i18n="landingSearchBtn">Search</button>
+          </div>
+        </form>
+
+        <div class="landing-cta-row">
+          <button type="button" id="btn-landing-explore" class="btn btn-primary btn-lg" data-i18n="landingExploreBtn">Explore All Titles</button>
+          <button type="button" class="btn btn-glass btn-lg" data-jump-section="watchlist" data-i18n="navWatchlist">My List</button>
+          <button type="button" class="btn btn-glass btn-lg" data-jump-section="leaderboard" data-i18n="navLeaderboard">Trusted</button>
         </div>
-        <div class="hero-metrics" aria-label="Catalog statistics">
+
+        <div class="landing-pillars" aria-label="Browse by media group">
+          <button type="button" class="pillar-card" data-jump-group="visual">
+            <span class="pillar-index">01</span>
+            <strong data-i18n="tabVisual">Visual</strong>
+            <span class="muted" data-i18n="landingPillarVisual">Films, TV Series &amp; Anime</span>
+          </button>
+          <button type="button" class="pillar-card" data-jump-group="interactive">
+            <span class="pillar-index">02</span>
+            <strong data-i18n="tabInteractive">Interactive</strong>
+            <span class="muted" data-i18n="landingPillarInteractive">Video Games</span>
+          </button>
+          <button type="button" class="pillar-card" data-jump-group="written">
+            <span class="pillar-index">03</span>
+            <strong data-i18n="tabWritten">Written</strong>
+            <span class="muted" data-i18n="landingPillarWritten">Books, Novels, Manga &amp; Manhwa</span>
+          </button>
+        </div>
+
+        <div class="hero-metrics landing-metrics" aria-label="Catalog statistics">
           <div class="metric-cell">
+            <span class="metric-index">01</span>
             <span class="metric-value" id="stat-titles">0</span>
             <span class="metric-label" data-i18n="statTitles">Indexed Titles</span>
           </div>
           <div class="metric-cell">
+            <span class="metric-index">02</span>
             <span class="metric-value" id="stat-reports">0</span>
             <span class="metric-label" data-i18n="statReports">Reports</span>
           </div>
           <div class="metric-cell">
+            <span class="metric-index">03</span>
             <span class="metric-value" id="stat-honesty">—</span>
             <span class="metric-label" data-i18n="statHonesty">Avg. Honesty</span>
           </div>
-        </div>
-      </div>
-
-      <div class="search-shell">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="search" id="filter-search" data-i18n-placeholder="searchPlaceholder" placeholder="Search title, format, summary, or sensitivity tag...">
-      </div>
-
-      <div class="quick-bar">
-        <div class="quick-pills" id="quick-pills">
-          <button type="button" class="quick-pill" data-quick="all-ages" data-i18n="pillAllAges">All Ages</button>
-          <button type="button" class="quick-pill" data-quick="no-nudity" data-i18n="pillNoNudity">No Nudity</button>
-          <button type="button" class="quick-pill" data-quick="exclude-islamic" data-i18n="pillExcludeIslamic">Exclude Islamic Flags</button>
-          <button type="button" class="quick-pill" data-quick="exclude-christian" data-i18n="pillExcludeChristian">Exclude Christian Flags</button>
-        </div>
-        <div class="field-actions">
-          <button type="button" id="btn-apply-defaults" class="btn btn-sm" data-i18n="btnDefaults">My Defaults</button>
-          <button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" data-i18n="btnClear">Clear All</button>
+          <div class="metric-cell">
+            <span class="metric-index">04</span>
+            <span class="metric-value" id="stat-tracked">0</span>
+            <span class="metric-label" data-i18n="statTracked">Tracked</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="filter-strip" aria-label="Detailed filters">
-      <div class="filter-grid">
-        <label class="field">
-          <span data-i18n="filterFormat">Format</span>
-          <select id="filter-type">
-            <option value="all">All Formats</option>
-          </select>
-        </label>
+    <!-- 2. Home Catalog Feed -->
+    <section id="home-view" class="page-section" hidden>
+      <div class="container">
+        <div class="surface-panel catalog-control-panel">
+          <div class="catalog-header-bar">
+            <nav class="nav-tabs group-tabs" aria-label="Media groups">
+              <button type="button" class="nav-tab is-active" data-group="all" data-i18n="tabAll">All Media</button>
+              <button type="button" class="nav-tab" data-group="visual" data-i18n="tabVisual">Visual</button>
+              <button type="button" class="nav-tab" data-group="interactive" data-i18n="tabInteractive">Interactive</button>
+              <button type="button" class="nav-tab" data-group="written" data-i18n="tabWritten">Written</button>
+            </nav>
 
-        <label class="field">
-          <span data-i18n="filterMaxAge">Max Age</span>
-          <select id="filter-age">
-            <option value="all" data-i18n="anyAge">Any Age</option>
-            <option value="All Ages" data-i18n="ageAllAges">All Ages</option>
-            <option value="13+">13+</option>
-            <option value="16+">16+</option>
-            <option value="18+">18+</option>
-          </select>
-        </label>
+            <div class="search-shell catalog-search-shell">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="search" id="filter-search" data-i18n-placeholder="searchPlaceholder" placeholder="Search title, format, summary, or sensitivity tag...">
+            </div>
+          </div>
 
-        <label class="field">
-          <span data-i18n="filterCategory">Category Limit</span>
-          <select id="filter-category">
-            <option value="none" data-i18n="noLimit">No Category Limit</option>
-          </select>
-        </label>
+          <div class="quick-bar">
+            <div class="quick-pills" id="quick-pills">
+              <button type="button" class="quick-pill" data-quick="all-ages" data-i18n="pillAllAges">All Ages</button>
+              <button type="button" class="quick-pill" data-quick="no-nudity" data-i18n="pillNoNudity">No Nudity</button>
+              <button type="button" class="quick-pill" data-quick="exclude-islamic" data-i18n="pillExcludeIslamic">Exclude Islamic Flags</button>
+              <button type="button" class="quick-pill" data-quick="exclude-christian" data-i18n="pillExcludeChristian">Exclude Christian Flags</button>
+            </div>
+            <div class="field-actions">
+              <button type="button" id="btn-apply-defaults" class="btn btn-sm" data-i18n="btnDefaults">My Defaults</button>
+              <button type="button" id="btn-clear-filters" class="btn btn-ghost btn-sm" data-i18n="btnClear">Clear All</button>
+            </div>
+          </div>
 
-        <label class="field">
-          <span data-i18n="filterMaxSeverity">Max Severity</span>
-          <select id="filter-max-severity" disabled>
-            <option value="none" data-i18n="sevNone">None</option>
-            <option value="low" data-i18n="sevLow">Low</option>
-            <option value="moderate" data-i18n="sevModerate">Moderate</option>
-            <option value="high" data-i18n="sevHigh">High</option>
-          </select>
-        </label>
+          <section class="filter-strip" aria-label="Detailed filters">
+            <div class="filter-grid">
+              <label class="field">
+                <span data-i18n="filterFormat">Format</span>
+                <select id="filter-type">
+                  <option value="all" data-i18n="allFormats">All Formats</option>
+                </select>
+              </label>
 
-        <label class="field">
-          <span data-i18n="filterExcludeTag">Exclude Tag / Preset</span>
-          <select id="filter-exclude-tag">
-            <option value="none">No Tag Exclusion</option>
-          </select>
-        </label>
+              <label class="field">
+                <span data-i18n="filterMaxAge">Max Age</span>
+                <select id="filter-age">
+                  <option value="all" data-i18n="anyAge">Any Age</option>
+                  <option value="All Ages" data-i18n="ageAllAges">All Ages</option>
+                  <option value="13+">13+</option>
+                  <option value="16+">16+</option>
+                  <option value="18+">18+</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="filterCategory">Category Limit</span>
+                <select id="filter-category">
+                  <option value="none" data-i18n="noLimit">No Category Limit</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="filterMaxSeverity">Max Severity</span>
+                <select id="filter-max-severity" disabled>
+                  <option value="none" data-i18n="sevNone">None</option>
+                  <option value="low" data-i18n="sevLow">Low</option>
+                  <option value="moderate" data-i18n="sevModerate">Moderate</option>
+                  <option value="high" data-i18n="sevHigh">High</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="filterExcludeTag">Exclude Tag / Preset</span>
+                <select id="filter-exclude-tag">
+                  <option value="none" data-i18n="noExclusion">No Tag Exclusion</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span data-i18n="filterWatchStatus">My List Status</span>
+                <select id="filter-watch-status">
+                  <option value="all" data-i18n="anyStatus">Any Status</option>
+                  <option value="watching" data-i18n="statusWatching">Watching</option>
+                  <option value="completed" data-i18n="statusCompleted">Completed</option>
+                  <option value="on-hold" data-i18n="statusOnHold">On Hold</option>
+                  <option value="dropped" data-i18n="statusDropped">Dropped</option>
+                </select>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <div class="toolbar-meta">
+          <span id="results-count" class="results-pill">0</span>
+          <div class="toolbar-right">
+            <span class="legend">
+              <span data-i18n="legendSeverity">Severity:</span>
+              <span class="badge sev-none" data-i18n="sevNone">None</span>
+              <span class="badge sev-low" data-i18n="sevLow">Low</span>
+              <span class="badge sev-moderate" data-i18n="sevModShort">Mod</span>
+              <span class="badge sev-high" data-i18n="sevHigh">High</span>
+            </span>
+            <div class="view-toggle" role="group" aria-label="View mode">
+              <button type="button" class="view-btn is-active" data-view="cards" data-i18n="viewCards">Cards</button>
+              <button type="button" class="view-btn" data-view="list" data-i18n="viewList">List</button>
+            </div>
+          </div>
+        </div>
+
+        <section id="cards-container" class="cards-grid" aria-label="Media cards"></section>
+
+        <section id="table-container" class="table-wrap" aria-label="Media list" hidden>
+          <table class="catalog-table">
+            <thead>
+              <tr>
+                <th data-i18n="colTitle">Title</th>
+                <th data-i18n="colFormat">Format</th>
+                <th data-i18n="colAge">Age</th>
+                <th data-i18n="cat_nudity_sexual">Nudity / Sex</th>
+                <th data-i18n="cat_lgbtq_themes">LGBTQ+</th>
+                <th data-i18n="cat_political_ideological">Political</th>
+                <th data-i18n="cat_violence">Violence</th>
+                <th data-i18n="cat_profanity">Profanity</th>
+                <th data-i18n="colTags">Sensitivity Tags</th>
+                <th data-i18n="colReports">Reports</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-body"></tbody>
+          </table>
+          <p id="empty-state" class="empty-state" data-i18n="emptyState" hidden>No titles match the current filters.</p>
+        </section>
+
+        <div id="load-more-bar" class="load-more-bar" hidden>
+          <span id="load-more-status" class="muted"></span>
+          <button type="button" id="btn-load-more" class="btn btn-primary" data-i18n="btnLoadMore">Load More</button>
+        </div>
       </div>
     </section>
 
-    <div class="toolbar-meta">
-      <span id="results-count">0</span>
-      <div class="toolbar-right">
-        <span class="legend">
-          <span data-i18n="legendSeverity">Severity:</span>
-          <span class="badge sev-none" data-i18n="sevNone">None</span>
-          <span class="badge sev-low" data-i18n="sevLow">Low</span>
-          <span class="badge sev-moderate" data-i18n="sevModShort">Mod</span>
-          <span class="badge sev-high" data-i18n="sevHigh">High</span>
-        </span>
-        <div class="view-toggle" role="group" aria-label="View mode">
-          <button type="button" class="view-btn is-active" data-view="cards" data-i18n="viewCards">Cards</button>
-          <button type="button" class="view-btn" data-view="list" data-i18n="viewList">List</button>
+    <!-- 3. Watchlist & Progress Tracker View (MAL-style) -->
+    <section id="watchlist-view" class="page-section" hidden>
+      <div class="container">
+        <div class="section-head surface-panel">
+          <div class="section-head-copy">
+            <span class="eyebrow" data-i18n="watchlistEyebrow">02 / Personal Progress Tracker</span>
+            <h2 class="section-title" data-i18n="watchlistTitle">My Watchlist &amp; Progress</h2>
+            <p class="muted" data-i18n="watchlistSubtitle">Track shows, chapters, pages, and ratings. Progress automatically moves titles from Watching to Completed.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-jump-section="home" data-i18n="landingExploreBtn">Explore All Titles</button>
         </div>
+
+        <div id="watchlist-tabs" class="watchlist-tabs" role="tablist"></div>
+        <div id="watchlist-container" class="watchlist-list"></div>
       </div>
-    </div>
+    </section>
 
-    <section id="cards-container" class="cards-grid" aria-label="Media cards"></section>
+    <!-- 4. Most Trusted Accounts Leaderboard View -->
+    <section id="leaderboard-view" class="page-section" hidden>
+      <div class="container">
+        <div class="section-head surface-panel">
+          <div class="section-head-copy">
+            <span class="eyebrow" data-i18n="leaderboardEyebrow">03 / Community Trust Index</span>
+            <h2 class="section-title" data-i18n="leaderboardTitle">Most Trusted Accounts</h2>
+            <p class="muted" data-i18n="leaderboardSubtitle">Ranked by verified honesty rates, community advisory reports, star ratings, and engagement.</p>
+          </div>
+          <a href="auth.html?mode=signup" class="btn btn-primary btn-sm" data-i18n="authTabSignup">Sign Up</a>
+        </div>
 
-    <section id="table-container" class="table-wrap" aria-label="Media list" hidden>
-      <table class="catalog-table">
-        <thead>
-          <tr>
-            <th data-i18n="colTitle">Title</th>
-            <th data-i18n="colFormat">Format</th>
-            <th data-i18n="colAge">Age</th>
-            <th data-i18n="cat_nudity_sexual">Nudity / Sex</th>
-            <th data-i18n="cat_lgbtq_themes">LGBTQ+</th>
-            <th data-i18n="cat_political_ideological">Political</th>
-            <th data-i18n="cat_violence">Violence</th>
-            <th data-i18n="cat_profanity">Profanity</th>
-            <th data-i18n="colTags">Sensitivity Tags</th>
-            <th data-i18n="colReports">Reports</th>
-          </tr>
-        </thead>
-        <tbody id="catalog-body"></tbody>
-      </table>
-      <p id="empty-state" class="empty-state" data-i18n="emptyState" hidden>No titles match the current filters.</p>
+        <div id="leaderboard-podium" class="leaderboard-podium"></div>
+        <div id="leaderboard-table-wrap" class="table-wrap"></div>
+      </div>
     </section>
   </main>
 
@@ -188,7 +313,7 @@
   <!-- Detail Dialog -->
   <dialog id="detail-dialog" class="dialog" aria-labelledby="detail-title">
     <div class="dialog-header">
-      <div>
+      <div class="dialog-header-copy">
         <h2 id="detail-title"></h2>
         <p id="detail-meta" class="muted"></p>
       </div>
@@ -203,7 +328,7 @@
   <!-- Submission Dialog -->
   <dialog id="submit-dialog" class="dialog" aria-labelledby="submit-dialog-title">
     <div class="dialog-header">
-      <h2 id="submit-dialog-title">Submit New Title</h2>
+      <h2 id="submit-dialog-title" data-i18n="dialogNewTitle">Submit New Title</h2>
       <button type="button" class="btn" data-close-dialog data-i18n="btnClose">Close</button>
     </div>
     <form id="submission-form" class="dialog-body">
@@ -236,12 +361,30 @@
         </div>
         <div class="form-grid">
           <label class="field">
-            <span data-i18n="fieldSummaryEn">Description (English)</span>
-            <textarea id="input-summary-en" rows="2" data-i18n-placeholder="placeholderSummaryEn" placeholder="Neutral description in English..."></textarea>
+            <span data-i18n="fieldSummaryEn">Description (English) *</span>
+            <textarea id="input-summary-en" rows="2" required data-i18n-placeholder="placeholderSummaryEn" placeholder="Neutral description in English..."></textarea>
           </label>
           <label class="field">
-            <span data-i18n="fieldSummaryAr">Description (Arabic / العربية)</span>
+            <span data-i18n="fieldSummaryAr">Description (Arabic)</span>
             <textarea id="input-summary-ar" rows="2" dir="rtl" data-i18n-placeholder="placeholderSummaryAr" placeholder="وصف مختصر ومحايد بالعربية..."></textarea>
+          </label>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            <span>Français (FR)</span>
+            <input type="text" id="input-summary-fr" placeholder="Description en français...">
+          </label>
+          <label class="field">
+            <span>Español (ES)</span>
+            <input type="text" id="input-summary-es" placeholder="Descripción en español...">
+          </label>
+          <label class="field">
+            <span>Türkçe (TR)</span>
+            <input type="text" id="input-summary-tr" placeholder="Türkçe açıklama...">
+          </label>
+          <label class="field">
+            <span>日本語 (JA)</span>
+            <input type="text" id="input-summary-ja" placeholder="日本語の説明...">
           </label>
         </div>
         <div class="form-grid">
@@ -306,16 +449,21 @@
               <span data-i18n="fieldLanguage">Language</span>
               <select id="setting-language">
                 <option value="en">English</option>
-                <option value="ar">العربية (Arabic)</option>
+                <option value="ar">العربية</option>
+                <option value="fr">Français</option>
+                <option value="es">Español</option>
+                <option value="tr">Türkçe</option>
+                <option value="ja">日本語</option>
               </select>
             </label>
             <label class="field">
               <span data-i18n="fieldTheme">Theme</span>
               <select id="setting-theme">
+                <option value="sky" data-i18n="theme_sky">Atmospheric Sky</option>
                 <option value="paper" data-i18n="theme_paper">Archival Paper</option>
                 <option value="sepia" data-i18n="theme_sepia">Warm Sepia</option>
                 <option value="high-contrast" data-i18n="theme_high_contrast">High Contrast</option>
-                <option value="ink" data-i18n="theme_ink">Editorial Ink (Dark)</option>
+                <option value="ink" data-i18n="theme_ink">Midnight Sky (Dark)</option>
               </select>
             </label>
           </div>
@@ -367,8 +515,6 @@
           </div>
         </fieldset>
       </form>
-
-
     </div>
   </dialog>
 

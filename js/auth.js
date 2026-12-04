@@ -1,10 +1,12 @@
+import { initSkeinCanvas } from './skein.js';
 import { DEFAULT_SETTINGS } from './constants.js';
+import { getCommunityStats } from './aggregator.js';
 import {
   authenticateAccount,
   getActiveAccount,
   loadCatalog,
   registerAccount,
-  signOut
+  signOutAsync
 } from './storage.js';
 import { setLanguage, t } from './i18n.js';
 
@@ -32,23 +34,38 @@ function setMode(mode) {
 function applyLang(lang) {
   currentLang = lang;
   setLanguage(lang);
-  document.getElementById('auth-lang-toggle').textContent = lang === 'ar' ? 'English' : 'العربية';
+  const sel = document.getElementById('auth-lang-select');
+  if (sel) sel.value = lang;
   document.getElementById('signup-language').value = lang;
 }
 
+function renderAuthMetrics(data) {
+  const stats = getCommunityStats(data);
+  document.getElementById('auth-stat-titles').textContent = stats.titles;
+  document.getElementById('auth-stat-reports').textContent = stats.reports;
+  document.getElementById('auth-stat-honesty').textContent = stats.avgHonesty;
+}
+
 async function init() {
+  initSkeinCanvas('skein-canvas');
   catalog = await loadCatalog();
+  renderAuthMetrics(catalog);
+
   const active = getActiveAccount(catalog);
   const settings = active?.settings || DEFAULT_SETTINGS;
+  let guestLang = 'en';
+  try { guestLang = localStorage.getItem('andromeda_guest_lang') || 'en'; } catch { /* ignore */ }
 
   document.documentElement.dataset.theme = settings.theme || 'paper';
-  applyLang(settings.language || 'en');
+  applyLang(active ? (settings.language || 'en') : guestLang);
 
   const params = new URLSearchParams(window.location.search);
   setMode(params.get('mode') === 'signup' ? 'signup' : 'login');
 
-  document.getElementById('auth-lang-toggle').addEventListener('click', () => {
-    applyLang(currentLang === 'ar' ? 'en' : 'ar');
+  document.getElementById('auth-lang-select').addEventListener('change', (e) => {
+    const next = e.target.value;
+    try { localStorage.setItem('andromeda_guest_lang', next); } catch { /* ignore */ }
+    applyLang(next);
   });
 
   document.querySelector('.auth-tabs').addEventListener('click', (e) => {
@@ -56,8 +73,10 @@ async function init() {
     if (tab) setMode(tab.dataset.authTab);
   });
 
-  document.getElementById('btn-guest-continue').addEventListener('click', () => {
-    catalog = signOut(catalog);
+  document.getElementById('btn-guest-continue').addEventListener('click', async (e) => {
+    e.preventDefault();
+    catalog = await signOutAsync(catalog);
+    window.location.href = 'index.html';
   });
 
   document.getElementById('login-form').addEventListener('submit', async (e) => {
