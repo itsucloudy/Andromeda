@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="sky">
+<html lang="en" dir="ltr" data-theme="cosmos">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +8,7 @@
   <meta property="og:title" content="Andromeda — Community Media Content Advisory">
   <meta property="og:description" content="Check severity ratings, scene counts, and cultural or religious advisories before you watch, play, or read.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#1c53a3">
+  <meta name="theme-color" content="#060913">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4a017' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='9' ry='3.6' transform='rotate(-28 12 12)'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23d4a017' stroke='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/reset.css">
   <link rel="stylesheet" href="css/styles.css">
@@ -83,6 +83,13 @@
           <button type="button" class="btn btn-glass btn-lg" data-jump-section="leaderboard" data-i18n="navLeaderboard">Trusted</button>
         </div>
 
+        <div class="orbital-scale-strip" aria-label="Advisory tiers">
+          <span class="orbit-badge orbit-none"><span class="orbit-dot"></span><span data-i18n="sevNone">None</span> · <span data-i18n="orbitSafe">Safe Orbit</span></span>
+          <span class="orbit-badge orbit-low"><span class="orbit-dot"></span><span data-i18n="sevLow">Low</span> · <span data-i18n="orbitMild">Mild</span></span>
+          <span class="orbit-badge orbit-mod"><span class="orbit-dot"></span><span data-i18n="sevModerate">Moderate</span> · <span data-i18n="orbitCaution">Caution</span></span>
+          <span class="orbit-badge orbit-high"><span class="orbit-dot"></span><span data-i18n="sevHigh">High</span> · <span data-i18n="orbitExplicit">High Alert</span></span>
+        </div>
+
         <div class="landing-pillars" aria-label="Browse by media group">
           <button type="button" class="pillar-card" data-jump-group="visual">
             <span class="pillar-index">01</span>
@@ -123,6 +130,18 @@
             <span class="metric-label" data-i18n="statTracked">Tracked</span>
           </div>
         </div>
+
+        <section id="landing-top3-section" class="landing-top3 surface-panel" aria-labelledby="top3-heading">
+          <div class="top3-header">
+            <div class="top3-header-copy">
+              <span class="eyebrow" data-i18n="top3Eyebrow">02 / Curated Highlights</span>
+              <h2 id="top3-heading" class="top3-title" data-i18n="top3Title">Top 3 in Every Category</h2>
+              <p class="muted top3-subtitle" data-i18n="top3Subtitle">Top-ranked picks across all eight formats. Tap any title for full advisories and tracking.</p>
+            </div>
+            <div id="landing-top3-tabs" class="top3-tabs" role="tablist"></div>
+          </div>
+          <div id="landing-top3-grid" class="top3-grid"></div>
+        </section>
       </div>
     </section>
 
@@ -436,6 +455,7 @@
         <div id="account-honesty-summary" class="honesty-summary"></div>
         <div class="account-actions-row">
           <a href="auth.html" class="btn btn-sm" data-i18n="authSwitchLink">Log In / Sign Up</a>
+          <button type="button" id="btn-replay-tutorial" class="btn btn-sm" data-i18n="btnReplayTutorial">View Guide</button>
           <button type="button" id="btn-sign-out" class="btn btn-sm" data-i18n="btnSignOut">Sign Out</button>
           <button type="button" id="btn-delete-account" class="btn btn-sm btn-danger" data-i18n="btnDeleteAccount">Delete Account</button>
         </div>
@@ -459,6 +479,7 @@
             <label class="field">
               <span data-i18n="fieldTheme">Theme</span>
               <select id="setting-theme">
+                <option value="cosmos" data-i18n="theme_cosmos">Deep Space</option>
                 <option value="sky" data-i18n="theme_sky">Atmospheric Sky</option>
                 <option value="paper" data-i18n="theme_paper">Archival Paper</option>
                 <option value="sepia" data-i18n="theme_sepia">Warm Sepia</option>
@@ -517,6 +538,68 @@
       </form>
     </div>
   </dialog>
+
+  <!-- First-Login Interactive Tutorial Dialog -->
+  <dialog id="tutorial-dialog" class="dialog tutorial-dialog" aria-labelledby="tutorial-title">
+    <div class="dialog-header">
+      <div class="dialog-header-copy">
+        <span class="eyebrow" data-i18n="tutorialEyebrow">Quick Tour</span>
+        <h2 id="tutorial-title" data-i18n="tutorialTitle">Welcome to Andromeda</h2>
+      </div>
+      <button type="button" id="btn-tutorial-skip" class="btn btn-ghost btn-sm" data-i18n="tutorialSkip">Skip</button>
+    </div>
+    <div class="dialog-body tutorial-body">
+      <div class="tutorial-step-card">
+        <span id="tutorial-step-badge" class="tutorial-step-badge">01 / 04</span>
+        <h3 id="tutorial-step-title" class="tutorial-step-title"></h3>
+        <p id="tutorial-step-body" class="tutorial-step-text"></p>
+      </div>
+      <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true"></div>
+      <div class="tutorial-footer">
+        <button type="button" id="btn-tutorial-back" class="btn" data-i18n="tutorialBack">Back</button>
+        <button type="button" id="btn-tutorial-next" class="btn btn-primary" data-i18n="tutorialNext">Next</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Ergonomic Mobile Bottom Thumb Navigation -->
+  <nav id="mobile-thumb-nav" class="mobile-thumb-nav" aria-label="Mobile navigation">
+    <button type="button" class="thumb-btn is-active" data-section="landing">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <polygon points="10,10 16,8 14,14 8,16"/>
+      </svg>
+      <span data-i18n="navExplore">Explore</span>
+    </button>
+    <button type="button" class="thumb-btn" data-section="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span data-i18n="navHome">Home</span>
+    </button>
+    <button type="button" id="btn-mobile-add" class="thumb-btn thumb-btn-add">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      <span data-i18n="navAddShort">Add</span>
+    </button>
+    <button type="button" class="thumb-btn" data-section="watchlist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span data-i18n="navWatchlist">My List</span>
+    </button>
+    <button type="button" class="thumb-btn" data-section="leaderboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+      </svg>
+      <span data-i18n="navLeaderboard">Trusted</span>
+    </button>
+  </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/app.js"></script>

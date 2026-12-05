@@ -27,6 +27,7 @@ import {
   renderHeroMetrics,
   renderLangToggle,
   renderLeaderboardView,
+  renderLandingTop3,
   renderWatchlistView,
   showToast,
   updateCardSummary,
@@ -42,6 +43,8 @@ let filteredItems = [];
 let renderedCount = 0;
 let activeSection = 'landing';
 let activeWatchlistTab = 'all';
+let activeTop3Format = 'film';
+let tutorialStep = 0;
 let viewMode = 'cards';
 let deleteArmed = false;
 let deleteTimer = null;
@@ -82,7 +85,7 @@ function setActiveSection(section) {
     const el = document.getElementById(`${s}-view`);
     if (el) el.hidden = s !== section;
   }
-  document.querySelectorAll('.primary-nav [data-section]').forEach((btn) => {
+  document.querySelectorAll('.primary-nav [data-section], #mobile-thumb-nav [data-section]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.section === section);
   });
 
@@ -94,6 +97,7 @@ function setActiveSection(section) {
     renderLeaderboardView(catalog);
   } else {
     renderHeroMetrics(catalog);
+    renderLandingTop3(enrichedItems, catalog, activeTop3Format);
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -142,7 +146,7 @@ function applyAccountEnvironment(applyDefaults = true) {
   const settings = account?.settings || DEFAULT_SETTINGS;
   const lang = account ? (settings.language || 'en') : getGuestLang();
 
-  document.documentElement.dataset.theme = settings.theme || 'sky';
+  document.documentElement.dataset.theme = settings.theme || 'cosmos';
   setLanguage(lang);
   populateStaticControls();
   renderLangToggle();
@@ -192,7 +196,9 @@ function renderFilteredView(resetPage = true) {
 
 function renderActiveView(resetPage = false) {
   renderHeroMetrics(catalog);
-  if (activeSection === 'home') {
+  if (activeSection === 'landing') {
+    renderLandingTop3(enrichedItems, catalog, activeTop3Format);
+  } else if (activeSection === 'home') {
     renderFilteredView(resetPage);
   } else if (activeSection === 'watchlist') {
     renderWatchlistView(catalog, enrichedItems, activeWatchlistTab);
@@ -287,10 +293,134 @@ function readSummaryMapFromForm() {
   return summary;
 }
 
+
+const TUTORIAL_STEPS = [
+  { titleKey: 'tutStep1Title', bodyKey: 'tutStep1Body' },
+  { titleKey: 'tutStep2Title', bodyKey: 'tutStep2Body' },
+  { titleKey: 'tutStep3Title', bodyKey: 'tutStep3Body' },
+  { titleKey: 'tutStep4Title', bodyKey: 'tutStep4Body' }
+];
+
+function renderTutorialStep() {
+  const step = TUTORIAL_STEPS[tutorialStep] || TUTORIAL_STEPS[0];
+  const badge = document.getElementById('tutorial-step-badge');
+  const titleEl = document.getElementById('tutorial-step-title');
+  const bodyEl = document.getElementById('tutorial-step-body');
+  const dotsEl = document.getElementById('tutorial-dots');
+  const backBtn = document.getElementById('btn-tutorial-back');
+  const nextBtn = document.getElementById('btn-tutorial-next');
+
+  if (badge) badge.textContent = `0${tutorialStep + 1} / 0${TUTORIAL_STEPS.length}`;
+  if (titleEl) titleEl.textContent = t(step.titleKey);
+  if (bodyEl) bodyEl.textContent = t(step.bodyKey);
+  if (dotsEl) {
+    dotsEl.innerHTML = TUTORIAL_STEPS.map((_, idx) =>
+      `<span class="tutorial-dot ${idx === tutorialStep ? 'is-active' : ''}"></span>`
+    ).join('');
+  }
+  if (backBtn) backBtn.disabled = tutorialStep === 0;
+  if (nextBtn) {
+    nextBtn.textContent = t(tutorialStep === TUTORIAL_STEPS.length - 1 ? 'tutorialDone' : 'tutorialNext');
+  }
+}
+
+function markTutorialDone() {
+  const acct = getActiveAccount(catalog);
+  const key = acct ? `andromeda_tutorial_done_${acct.handle}` : 'andromeda_tutorial_done_guest';
+  try { localStorage.setItem(key, '1'); } catch { /* ignore */ }
+}
+
+function openTutorial(force = false) {
+  const dlg = document.getElementById('tutorial-dialog');
+  if (!dlg) return;
+  const acct = getActiveAccount(catalog);
+  if (!force) {
+    if (!acct) return;
+    try {
+      if (localStorage.getItem(`andromeda_tutorial_done_${acct.handle}`) === '1') return;
+    } catch { /* ignore */ }
+  }
+  tutorialStep = 0;
+  renderTutorialStep();
+  if (!dlg.open) dlg.showModal();
+}
+
 function bindEvents() {
   document.getElementById('btn-brand-landing').addEventListener('click', () => {
     setActiveSection('landing');
   });
+
+  // Mobile Bottom Thumb Navigation
+  const thumbNav = document.getElementById('mobile-thumb-nav');
+  if (thumbNav) {
+    thumbNav.addEventListener('click', (e) => {
+      const addBtn = e.target.closest('#btn-mobile-add');
+      if (addBtn) {
+        openSubmissionDialog(null);
+        return;
+      }
+      const btn = e.target.closest('[data-section]');
+      if (btn) setActiveSection(btn.dataset.section);
+    });
+  }
+
+  // Landing Top-3 showcase tabs & card clicks
+  const top3Tabs = document.getElementById('landing-top3-tabs');
+  if (top3Tabs) {
+    top3Tabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-top3-format]');
+      if (!tab) return;
+      activeTop3Format = tab.dataset.top3Format;
+      renderLandingTop3(enrichedItems, catalog, activeTop3Format);
+    });
+  }
+
+  const top3Grid = document.getElementById('landing-top3-grid');
+  if (top3Grid) {
+    top3Grid.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-open-detail]');
+      if (!card) return;
+      const item = enrichedItems.find((m) => m.id === card.dataset.openDetail);
+      if (item) openDetailForItem(item);
+    });
+  }
+
+  // Tutorial modal navigation & replay button
+  const replayTut = document.getElementById('btn-replay-tutorial');
+  if (replayTut) {
+    replayTut.addEventListener('click', () => {
+      document.getElementById('account-dialog')?.close();
+      openTutorial(true);
+    });
+  }
+  const tutSkip = document.getElementById('btn-tutorial-skip');
+  if (tutSkip) {
+    tutSkip.addEventListener('click', () => {
+      markTutorialDone();
+      document.getElementById('tutorial-dialog')?.close();
+    });
+  }
+  const tutBack = document.getElementById('btn-tutorial-back');
+  if (tutBack) {
+    tutBack.addEventListener('click', () => {
+      if (tutorialStep > 0) {
+        tutorialStep -= 1;
+        renderTutorialStep();
+      }
+    });
+  }
+  const tutNext = document.getElementById('btn-tutorial-next');
+  if (tutNext) {
+    tutNext.addEventListener('click', () => {
+      if (tutorialStep < TUTORIAL_STEPS.length - 1) {
+        tutorialStep += 1;
+        renderTutorialStep();
+      } else {
+        markTutorialDone();
+        document.getElementById('tutorial-dialog')?.close();
+      }
+    });
+  }
 
   document.querySelector('.primary-nav').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-section]');
@@ -341,6 +471,7 @@ function bindEvents() {
     }
     applyAccountEnvironment(false);
     updateExcludeTagOptions(enrichedItems, filters.excludeTag);
+    if (document.getElementById('tutorial-dialog')?.open) renderTutorialStep();
     renderActiveView(false);
   });
 
@@ -719,6 +850,7 @@ async function init() {
     applyAccountEnvironment(true);
     rebuildEnriched();
     setActiveSection('landing');
+    openTutorial(false);
   } catch (err) {
     setActiveSection('home');
     document.getElementById('empty-state').hidden = false;

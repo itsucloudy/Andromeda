@@ -876,3 +876,51 @@ export function renderAccountDialog(accounts, activeAccount) {
 
   if (!dialog.open) dialog.showModal();
 }
+
+export function renderLandingTop3(enrichedItems, catalog, activeFormat = 'film') {
+  const tabsEl = document.getElementById('landing-top3-tabs');
+  const gridEl = document.getElementById('landing-top3-grid');
+  if (!tabsEl || !gridEl) return;
+
+  tabsEl.innerHTML = MEDIA_TYPES.map((m) => `
+    <button type="button" class="top3-tab ${m.value === activeFormat ? 'is-active' : ''}" data-top3-format="${escapeHtml(m.value)}" role="tab" aria-selected="${m.value === activeFormat}">
+      ${escapeHtml(formatLabel(m.value))}
+    </button>
+  `).join('');
+
+  const candidates = enrichedItems
+    .filter((item) => item.mediaType === activeFormat)
+    .map((item, idx) => {
+      const stars = catalog ? getStarStats(catalog, item.id) : { average: 0, count: 0 };
+      const score = (stars.average * 20) + (stars.count * 6) + (item.aggregated.submissionCount * 4);
+      return { item, stars, score, idx };
+    })
+    .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+    .slice(0, 3);
+
+  if (!candidates.length) {
+    gridEl.innerHTML = `<p class="muted">${escapeHtml(t('emptyState'))}</p>`;
+    return;
+  }
+
+  gridEl.innerHTML = candidates.map(({ item, stars }, i) => {
+    const rankNum = i + 1;
+    const summaryInfo = resolveSummary(item, null);
+    const starBadge = stars.count > 0
+      ? `<span class="star-pill">★ ${stars.average.toFixed(1)}</span>`
+      : `<span class="age-badge">${escapeHtml(ageLabel(item.ageRating))}</span>`;
+    return `
+      <button type="button" class="top3-card top3-rank-${rankNum}" data-open-detail="${escapeHtml(item.id)}">
+        <div class="top3-card-head">
+          <span class="top3-rank">#${rankNum}</span>
+          <div class="card-head-badges">
+            <span class="title-year">${escapeHtml(item.year)}</span>
+            ${starBadge}
+          </div>
+        </div>
+        <strong class="top3-card-title">${escapeHtml(item.title)}</strong>
+        <p class="top3-card-summary">${escapeHtml(summaryInfo.text)}</p>
+      </button>
+    `;
+  }).join('');
+}

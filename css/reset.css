@@ -1,38 +1,87 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;700&display=swap");
 @import url("https://cdn.jsdelivr.net/npm/@dawod/thmanyah-font-web/index.css");
 
-/* Default Theme: Applied Imagination — Atmospheric Sky, Cloud White & Warm Gold */
+/* Default Theme: Nobodle-Inspired Deep-Space Mission Control (Cosmos) */
 :root,
+[data-theme="cosmos"],
+[data-theme="ink"] {
+  --bg-page: #060913;
+  --bg-gradient: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(56, 98, 214, 0.28), transparent 65%),
+                 radial-gradient(ellipse 60% 45% at 85% 15%, rgba(245, 185, 66, 0.10), transparent 60%),
+                 linear-gradient(180deg, #060913 0%, #090e1c 55%, #050811 100%);
+  --bg-surface: rgba(13, 19, 35, 0.90);
+  --bg-surface-solid: #0d1323;
+  --bg-subtle: #121a30;
+  --bg-hover: #17213d;
+  --glass-bg: rgba(8, 12, 24, 0.92);
+  --glass-border: rgba(148, 179, 255, 0.14);
+  --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --shadow-hover: 0 18px 44px rgba(0, 0, 0, 0.58);
+
+  --ink: #f4f7ff;
+  --ink-secondary: #b9c5e0;
+  --ink-muted: #7c8cb0;
+  --ink-on-sky: #f7f9ff;
+  --ink-on-sky-muted: #a9b8d9;
+  --border: rgba(148, 179, 255, 0.14);
+  --border-strong: rgba(186, 208, 255, 0.34);
+
+  --accent: #f5b942;
+  --accent-hover: #ffc95c;
+  --accent-soft: rgba(245, 185, 66, 0.14);
+  --accent-ink: #080c17;
+  --cyan: #7dd3fc;
+  --cyan-soft: rgba(125, 211, 252, 0.13);
+
+  --sev-none-bg: rgba(34, 197, 94, 0.13);
+  --sev-none-fg: #6ee7b7;
+  --sev-none-bar: #34d399;
+  --sev-low-bg: rgba(245, 185, 66, 0.14);
+  --sev-low-fg: #fcd34d;
+  --sev-low-bar: #f5b942;
+  --sev-mod-bg: rgba(249, 115, 22, 0.15);
+  --sev-mod-fg: #fdba74;
+  --sev-mod-bar: #fb923c;
+  --sev-high-bg: rgba(244, 63, 94, 0.15);
+  --sev-high-fg: #fda4af;
+  --sev-high-bar: #fb7185;
+  --sev-unrated-bg: #161f38;
+  --sev-unrated-fg: #7c8cb0;
+
+  --font-serif: "Instrument Serif", "Newsreader", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 999px;
+}
+
+/* Optional Light Daylight Theme (Sky) */
 [data-theme="sky"] {
   --bg-page: #dceaf7;
-  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-gradient: linear-gradient(180deg, #1c53a3 0%, #5d95d4 35%, #b9d7f2 72%, #f4f3ee 100%);
+  --bg-surface: rgba(255, 255, 255, 0.92);
   --bg-surface-solid: #ffffff;
-  --bg-subtle: rgba(242, 247, 253, 0.92);
-  --bg-hover: rgba(255, 255, 255, 0.98);
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --bg-subtle: #eff5fc;
+  --bg-hover: #ffffff;
+  --glass-bg: rgba(255, 255, 255, 0.92);
   --glass-border: rgba(20, 56, 112, 0.14);
-  --shadow-soft: 0 12px 34px rgba(17, 48, 96, 0.08);
-  --shadow-hover: 0 18px 42px rgba(17, 48, 96, 0.14);
-
-  --sky-top: #1c53a3;
-  --sky-mid: #5d95d4;
-  --sky-low: #b9d7f2;
-  --sky-bottom: #f4f3ee;
-  --cloud-color: rgba(255, 255, 255, 0.72);
-  --cloud-highlight: rgba(255, 249, 232, 0.85);
-  --sun-glow: rgba(226, 174, 62, 0.24);
+  --shadow-soft: 0 10px 28px rgba(17, 48, 96, 0.08);
+  --shadow-hover: 0 16px 38px rgba(17, 48, 96, 0.14);
 
   --ink: #0e2240;
   --ink-secondary: #2e486e;
   --ink-muted: #587196;
   --ink-on-sky: #ffffff;
-  --ink-on-sky-muted: rgba(255, 255, 255, 0.84);
-  --border: rgba(20, 56, 112, 0.16);
+  --ink-on-sky-muted: rgba(255, 255, 255, 0.86);
+  --border: rgba(20, 56, 112, 0.15);
   --border-strong: rgba(14, 34, 64, 0.42);
   --accent: #c78f17;
   --accent-hover: #ad7a0e;
   --accent-soft: rgba(199, 143, 23, 0.15);
   --accent-ink: #ffffff;
+  --cyan: #0369a1;
+  --cyan-soft: rgba(3, 105, 161, 0.12);
 
   --sev-none-bg: #e4f4eb;
   --sev-none-fg: #14532d;
@@ -48,82 +97,20 @@
   --sev-high-bar: #cf2a39;
   --sev-unrated-bg: #e7eef6;
   --sev-unrated-fg: #587196;
-
-  --font-serif: "Instrument Serif", "Newsreader", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius: 14px;
-  --radius-sm: 8px;
-  --radius-pill: 999px;
-}
-
-/* Midnight Sky Dark Theme */
-[data-theme="ink"] {
-  --bg-page: #0a1426;
-  --bg-surface: rgba(16, 29, 52, 0.88);
-  --bg-surface-solid: #101d34;
-  --bg-subtle: rgba(22, 39, 68, 0.92);
-  --bg-hover: rgba(26, 46, 80, 0.96);
-  --glass-bg: rgba(12, 23, 42, 0.82);
-  --glass-border: rgba(148, 184, 235, 0.16);
-  --shadow-soft: 0 12px 34px rgba(2, 6, 16, 0.38);
-  --shadow-hover: 0 18px 42px rgba(2, 6, 16, 0.52);
-
-  --sky-top: #071020;
-  --sky-mid: #102447;
-  --sky-low: #17335e;
-  --sky-bottom: #0b1629;
-  --cloud-color: rgba(125, 168, 224, 0.14);
-  --cloud-highlight: rgba(224, 174, 72, 0.12);
-  --sun-glow: rgba(224, 174, 72, 0.14);
-
-  --ink: #f1f5fb;
-  --ink-secondary: #c5d3e8;
-  --ink-muted: #8ea4c6;
-  --ink-on-sky: #f5f8fd;
-  --ink-on-sky-muted: rgba(235, 243, 255, 0.78);
-  --border: rgba(148, 184, 235, 0.18);
-  --border-strong: rgba(203, 221, 248, 0.44);
-  --accent: #e0ad3e;
-  --accent-hover: #ecc05b;
-  --accent-soft: rgba(224, 173, 62, 0.16);
-  --accent-ink: #0a1426;
-
-  --sev-none-bg: #12291f;
-  --sev-none-fg: #8ce0ad;
-  --sev-none-bar: #3ec477;
-  --sev-low-bg: #2a2411;
-  --sev-low-fg: #f0d67d;
-  --sev-low-bar: #d9b236;
-  --sev-mod-bg: #301f11;
-  --sev-mod-fg: #f5b682;
-  --sev-mod-bar: #e37e32;
-  --sev-high-bg: #331519;
-  --sev-high-fg: #f7a6ae;
-  --sev-high-bar: #e34c5b;
-  --sev-unrated-bg: #1b2b44;
-  --sev-unrated-fg: #8ea4c6;
 }
 
 /* Archival Paper Light Theme */
 [data-theme="paper"] {
   --bg-page: #f5f4f0;
-  --bg-surface: rgba(255, 255, 255, 0.94);
+  --bg-gradient: linear-gradient(180deg, #eceef2 0%, #f5f4f0 100%);
+  --bg-surface: #ffffff;
   --bg-surface-solid: #ffffff;
   --bg-subtle: #eeede7;
   --bg-hover: #fafaf7;
-  --glass-bg: rgba(255, 255, 255, 0.88);
+  --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-border: rgba(17, 19, 23, 0.12);
-  --shadow-soft: 0 8px 26px rgba(17, 19, 23, 0.06);
-  --shadow-hover: 0 14px 34px rgba(17, 19, 23, 0.11);
-
-  --sky-top: #e8edf3;
-  --sky-mid: #f1f2ef;
-  --sky-low: #f6f5f1;
-  --sky-bottom: #f9f8f4;
-  --cloud-color: rgba(255, 255, 255, 0.82);
-  --cloud-highlight: rgba(199, 143, 23, 0.08);
-  --sun-glow: rgba(199, 143, 23, 0.10);
+  --shadow-soft: 0 8px 24px rgba(17, 19, 23, 0.06);
+  --shadow-hover: 0 14px 32px rgba(17, 19, 23, 0.10);
 
   --ink: #141923;
   --ink-secondary: #3f4756;
@@ -136,6 +123,8 @@
   --accent-hover: #96640b;
   --accent-soft: #f7eedc;
   --accent-ink: #ffffff;
+  --cyan: #1d4ed8;
+  --cyan-soft: rgba(29, 78, 216, 0.10);
 
   --sev-none-bg: #e7f4ec;
   --sev-none-fg: #184f2c;
@@ -153,25 +142,18 @@
   --sev-unrated-fg: #687285;
 }
 
-/* Warm Golden-Hour Sepia Theme */
+/* Warm Sepia Theme */
 [data-theme="sepia"] {
   --bg-page: #f2ead9;
-  --bg-surface: rgba(252, 247, 236, 0.92);
+  --bg-gradient: linear-gradient(180deg, #e5d4b5 0%, #f2ead9 100%);
+  --bg-surface: #fcf7ec;
   --bg-surface-solid: #fcf7ec;
   --bg-subtle: #e9dec7;
   --bg-hover: #f7efe0;
-  --glass-bg: rgba(250, 244, 230, 0.86);
+  --glass-bg: rgba(250, 244, 230, 0.94);
   --glass-border: rgba(75, 58, 36, 0.16);
-  --shadow-soft: 0 10px 28px rgba(64, 46, 22, 0.08);
-  --shadow-hover: 0 16px 36px rgba(64, 46, 22, 0.14);
-
-  --sky-top: #d8c29d;
-  --sky-mid: #e8d9bc;
-  --sky-low: #f2e8d4;
-  --sky-bottom: #f7f0e2;
-  --cloud-color: rgba(255, 250, 240, 0.72);
-  --cloud-highlight: rgba(186, 126, 38, 0.14);
-  --sun-glow: rgba(186, 126, 38, 0.18);
+  --shadow-soft: 0 8px 24px rgba(64, 46, 22, 0.08);
+  --shadow-hover: 0 14px 32px rgba(64, 46, 22, 0.14);
 
   --ink: #241c13;
   --ink-secondary: #4e4031;
@@ -184,6 +166,8 @@
   --accent-hover: #7a480f;
   --accent-soft: #efe1cd;
   --accent-ink: #ffffff;
+  --cyan: #6b4423;
+  --cyan-soft: rgba(107, 68, 35, 0.12);
 
   --sev-none-bg: #e7f0e6;
   --sev-none-fg: #214a28;
@@ -204,6 +188,7 @@
 /* High Contrast Theme */
 [data-theme="high-contrast"] {
   --bg-page: #ffffff;
+  --bg-gradient: none;
   --bg-surface: #ffffff;
   --bg-surface-solid: #ffffff;
   --bg-subtle: #f2f4f7;
@@ -212,14 +197,6 @@
   --glass-border: #000000;
   --shadow-soft: none;
   --shadow-hover: none;
-
-  --sky-top: #ffffff;
-  --sky-mid: #ffffff;
-  --sky-low: #ffffff;
-  --sky-bottom: #ffffff;
-  --cloud-color: rgba(0, 56, 101, 0.04);
-  --cloud-highlight: rgba(0, 56, 101, 0.04);
-  --sun-glow: rgba(0, 56, 101, 0.04);
 
   --ink: #000000;
   --ink-secondary: #141414;
@@ -232,6 +209,8 @@
   --accent-hover: #002647;
   --accent-soft: #e6eff6;
   --accent-ink: #ffffff;
+  --cyan: #003865;
+  --cyan-soft: #e6eff6;
 
   --sev-none-bg: #e6f4ea;
   --sev-none-fg: #0d471f;
@@ -265,6 +244,12 @@ html[lang="ar"] body {
   line-height: 1.68;
 }
 
+html[lang="fr"],
+html[lang="es"],
+html[lang="tr"] {
+  --font-serif: "Newsreader", "Instrument Serif", Georgia, serif;
+}
+
 html[lang="ja"] {
   --font-serif: "Shippori Mincho", "Noto Sans JP", serif;
   --font-sans: "Noto Sans JP", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -275,15 +260,7 @@ html[lang="ja"] body {
   line-height: 1.7;
 }
 
-html[lang="fr"],
-html[lang="es"],
-html[lang="tr"] {
-  --font-serif: "Newsreader", "Instrument Serif", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-/* Base Reset + Strict Universal Font Inheritance */
+/* Base Reset + Strict Universal Font Inheritance + Full-Height Flex Column */
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -296,6 +273,7 @@ html {
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
 }
 
@@ -306,7 +284,9 @@ body {
   flex-direction: column;
   font-family: var(--font-sans);
   color: var(--ink);
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 34%, var(--sky-low) 72%, var(--sky-bottom) 100%) fixed;
+  background-color: var(--bg-page);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
   overflow-x: hidden;
 }
 
@@ -336,6 +316,13 @@ textarea::placeholder {
   font-family: var(--font-sans);
   color: var(--ink-muted);
   opacity: 0.85;
+}
+
+button,
+a,
+select,
+input {
+  touch-action: manipulation;
 }
 
 button {
